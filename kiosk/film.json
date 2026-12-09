@@ -1,0 +1,11 @@
+{
+  "film": "룩백",
+  "dialogues": [
+    { "emotion": "위로",   "text": "내 세계에 와줘서 고마워",                    "still": "assets/stills/comfort.jpg" },
+    { "emotion": "쉼",     "text": "후지노, 날 방에서 꺼내줘서 고마워.",          "still": "assets/stills/rest.jpg" },
+    { "emotion": "설렘",   "text": "내 만화가 애니메이션이 됐으면 좋겠어.",       "still": "assets/stills/flutter.jpg" },
+    { "emotion": "용기",   "text": "혼자 일어서고 싶어... 너한테 의지하지 않고.", "still": "assets/stills/courage.jpg" },
+    { "emotion": "그리움", "text": "후지노는 그림을 왜 그려?",                   "still": "assets/stills/longing.jpg" },
+    { "emotion": "영감",   "text": "그럼 후지노는 왜 만화를 그리는 거야?",        "still": "assets/stills/inspiration.jpg" }
+  ]
+}
