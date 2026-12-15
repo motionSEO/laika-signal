@@ -7,80 +7,168 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="라이카 시그널">
-<meta name="theme-color" content="#171717">
+<meta name="theme-color" content="#181614">
 <title>라이카 시그널</title>
 <style>
-  @font-face { font-family: 'Pretendard'; font-weight: 500; src: url('fonts/Pretendard-Medium.subset.woff2') format('woff2'); }
-  @font-face { font-family: 'Pretendard'; font-weight: 600; src: url('fonts/Pretendard-SemiBold.subset.woff2') format('woff2'); }
+  /* 글꼴: 모두 SIL Open Font License (kiosk/fonts/FONTS.md) — 이 화면에 쓰는 글자만 남긴 woff2 */
+  @font-face { font-family: 'Anton'; src: url('fonts/Anton.woff2') format('woff2'); }
+  @font-face { font-family: 'Bebas Neue'; src: url('fonts/BebasNeue.woff2') format('woff2'); }
+  @font-face { font-family: 'Courier Prime'; font-weight: 400; src: url('fonts/CourierPrime-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'Courier Prime'; font-weight: 700; src: url('fonts/CourierPrime-Bold.woff2') format('woff2'); }
+  @font-face { font-family: 'Song Myung'; src: url('fonts/SongMyung.subset.woff2') format('woff2'); }
+  @font-face { font-family: 'Do Hyeon'; src: url('fonts/DoHyeon.subset.woff2') format('woff2'); }
   :root {
-    --bg: #171717; --fg: #FFFFFF; --sub: rgba(255,255,255,0.55); --line: rgba(255,255,255,0.16);
-    --accent: #FF742F; --paper: #F2F2F2; --ink: #171717;
+    --base: #181614;           /* 필름 베이스 */
+    --edge: #E2DAC8;           /* 가장자리 인쇄 글자 */
+    --edge-dim: rgba(226,218,200,0.5);
+    --paper: #F0E9DA;          /* 인화지 */
+    --ink: #1A1816;
+    --hole: #D6D0C4;
+    --strip: 76px;             /* 양옆 필름 가장자리 폭 */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    height: 100%; background: var(--bg); color: var(--fg);
-    font-family: 'Pretendard', -apple-system, sans-serif; font-weight: 500;
+    height: 100%; background: var(--base); color: var(--edge);
+    font-family: 'Do Hyeon', -apple-system, sans-serif;
     overflow: hidden; overscroll-behavior: none; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .app {
-    height: 100%; display: flex; flex-direction: column;
-    padding: max(40px, env(safe-area-inset-top)) 48px max(40px, env(safe-area-inset-bottom));
-    gap: 28px;
+
+  /* ── 필름 가장자리: 톱니 구멍 + 세로 글자 */
+  .strip {
+    position: fixed; top: 0; bottom: 0; width: var(--strip); pointer-events: none; overflow: hidden; z-index: 4;
   }
-  header { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; letter-spacing: 0.04em; }
-  header .brand { font-weight: 600; }
-  header .film { color: var(--sub); }
-  .lead { font-size: 40px; font-weight: 600; line-height: 1.3; }
+  .strip.l { left: 0; } .strip.r { right: 0; }
+  .strip .holes {
+    position: absolute; top: -8px; bottom: 0; width: 34px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='54'%3E%3Crect x='0' y='14' width='34' height='26' rx='6' fill='%23D6D0C4'/%3E%3C/svg%3E") repeat-y;
+  }
+  .strip.l .holes { right: 10px; } .strip.r .holes { left: 10px; top: 18px; }
+  .strip .marks {
+    position: absolute; top: 0; height: 200%; width: 26px; writing-mode: vertical-rl;
+    font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 0.08em; color: var(--edge-dim);
+    white-space: nowrap; line-height: 26px;
+  }
+  .strip.l .marks { left: 4px; transform: rotate(180deg); }
+  .strip.r .marks { right: 4px; top: -240px; }
+  .marks b { font-weight: 400; font-size: 34px; margin: 26px 0; color: var(--edge); }
+  .marks u { text-decoration: none; margin: 28px 0; display: inline-flex; align-items: center; gap: 4px; }
+  .marks .t { display: inline-block; border-top: 9px solid currentColor; border-left: 5.5px solid transparent; border-right: 5.5px solid transparent; }
+
+  /* ── 가운데 프레임들 */
+  .app {
+    height: 100%; display: flex; flex-direction: column; gap: 22px;
+    padding: max(30px, env(safe-area-inset-top)) var(--strip) max(30px, env(safe-area-inset-bottom));
+  }
+  header { display: flex; flex-direction: column; gap: 6px; }
+  .meta {
+    display: flex; justify-content: space-between; font-family: 'Courier Prime', monospace; font-weight: 700;
+    font-size: 15px; letter-spacing: 0.06em; color: var(--edge-dim);
+  }
+  .meta .tri { display: inline-block; border-left: 9px solid currentColor; border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; margin-right: 8px; }
+  .title { display: flex; align-items: baseline; gap: 16px; }
+  .title h1 { font-family: 'Anton', sans-serif; font-weight: 400; font-size: 78px; line-height: 1; letter-spacing: 0.01em; color: var(--edge); }
+  .title .ko { font-size: 28px; color: var(--edge); }
+  .title .en { font-family: 'Courier Prime', monospace; font-size: 15px; color: var(--edge-dim); }
+
+  .lead { font-family: 'Song Myung', serif; font-size: 40px; line-height: 1.35; color: var(--edge); }
   .lead .tail { display: block; text-align: right; }
+
   .pad {
-    position: relative; flex: 1; min-height: 240px; border-radius: 6px;
+    position: relative; flex: 1; min-height: 240px; border-radius: 14px;
     background: var(--paper); overflow: hidden;
   }
   .pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  .pad .baseline { position: absolute; left: 40px; right: 40px; bottom: 30%; border-bottom: 2px dashed rgba(23,23,23,0.18); pointer-events: none; }
+  .pad .baseline {
+    position: absolute; left: 40px; right: 40px; bottom: 30%; height: 4px; pointer-events: none;
+    background: radial-gradient(circle, rgba(26,24,22,0.28) 1.6px, transparent 2px) 0 0 / 14px 4px repeat-x;
+  }
+  .pad .label {
+    position: absolute; left: 22px; right: 22px; top: 16px; display: flex; justify-content: space-between;
+    font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 14px; letter-spacing: 0.06em;
+    color: rgba(26,24,22,0.45); pointer-events: none;
+  }
+  .pad .corner { position: absolute; width: 22px; height: 22px; border: 0 solid rgba(26,24,22,0.35); pointer-events: none; }
+  .pad .corner.a { left: 14px; bottom: 14px; border-left-width: 2px; border-bottom-width: 2px; }
+  .pad .corner.b { right: 14px; bottom: 14px; border-right-width: 2px; border-bottom-width: 2px; }
   .pad .placeholder {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: rgba(23,23,23,0.35); font-size: 24px; pointer-events: none; transition: opacity .3s;
+    color: rgba(26,24,22,0.35); font-size: 26px; pointer-events: none; transition: opacity .3s;
   }
   .pad.inked .placeholder { opacity: 0; }
-  .note { color: var(--sub); font-size: 18px; line-height: 1.5; }
-  .actions { display: flex; gap: 16px; }
+  .note { color: var(--edge-dim); font-size: 19px; line-height: 1.5; }
+  .actions { display: flex; gap: 14px; }
   button {
-    font: inherit; font-weight: 600; font-size: 22px; height: 76px; border-radius: 6px; border: 0;
+    font: inherit; font-size: 26px; height: 78px; border-radius: 14px; border: 0;
     -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: manipulation;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
   }
-  .clear { flex: 1; background: transparent; color: var(--fg); border: 2px solid var(--line); }
-  .send { flex: 2; background: var(--accent); color: var(--ink); }
-  button:disabled { opacity: 0.35; }
+  .clear { flex: 1; background: transparent; color: var(--edge); border: 2px solid rgba(226,218,200,0.35); }
+  .send { flex: 2; background: var(--paper); color: var(--ink); }
+  .send::before { content: ''; border-left: 16px solid currentColor; border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  button:disabled { opacity: 0.3; }
   button:active:not(:disabled) { transform: scale(0.99); }
 
-  /* 송신 / 결과 화면 */
+  /* ── 필름 입자 (가만히 있는 질감) */
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0.16; mix-blend-mode: overlay;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ── 송신 / 결과 화면: 필름 리더 */
   .overlay {
-    position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 48px;
+    position: fixed; inset: 0; z-index: 3; background: var(--base); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 48px calc(var(--strip) + 24px);
     opacity: 0; pointer-events: none; transition: opacity .35s;
   }
   .overlay.on { opacity: 1; pointer-events: auto; }
-  .overlay .big { font-size: 44px; font-weight: 600; line-height: 1.3; }
-  .overlay .big.accent { color: var(--accent); }
-  .overlay .small { font-size: 22px; color: var(--sub); line-height: 1.6; white-space: pre-line; }
-  .signal { display: flex; gap: 14px; height: 18px; align-items: center; }
-  .signal i { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); opacity: .2; animation: blink 1.2s infinite; }
-  .signal i:nth-child(2) { animation-delay: .2s; } .signal i:nth-child(3) { animation-delay: .4s; }
-  @keyframes blink { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
-  .overlay .signal { visibility: hidden; }
-  .overlay.busy .signal { visibility: visible; }
+  .overlay .tag {
+    font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 16px; letter-spacing: 0.12em; color: var(--edge-dim);
+  }
+  .overlay .big { font-family: 'Song Myung', serif; font-size: 48px; line-height: 1.3; color: var(--edge); }
+  .overlay .small { font-size: 23px; color: var(--edge-dim); line-height: 1.6; white-space: pre-line; }
+
+  .leader { position: relative; width: 300px; height: 300px; border-radius: 50%; background: #807C76; overflow: hidden; display: none; }
+  .overlay.busy .leader { display: block; }
+  .leader .sweep {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(rgba(24,22,20,0.5) 0deg 90deg, transparent 90deg 360deg);
+    animation: sweep 1s linear infinite;
+  }
+  .leader::before, .leader::after { content: ''; position: absolute; background: #282623; }
+  .leader::before { left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; }
+  .leader::after { top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; }
+  .leader .ring { position: absolute; border-radius: 50%; border: 4px solid #282623; }
+  .leader .ring.o { inset: 14px; } .leader .ring.i { inset: 40px; border-width: 3px; }
+  .leader .num {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1;
+    font-family: 'Anton', sans-serif; font-size: 150px; color: #ECE6D6; line-height: 1;
+  }
+  @keyframes sweep { to { transform: rotate(360deg); } }
+
+  .frame { display: none; width: 340px; height: 210px; border-radius: 14px; border: 3px solid var(--edge); position: relative; }
+  .overlay.done .frame { display: flex; align-items: center; justify-content: center; }
+  .frame span { font-family: 'Anton', sans-serif; font-size: 64px; color: var(--edge); letter-spacing: 0.02em; }
+  .overlay.fail .frame { display: flex; align-items: center; justify-content: center; border-style: dashed; border-color: var(--edge-dim); }
+  .overlay.fail .frame span { color: var(--edge-dim); }
 </style>
 </head>
 <body>
+<div class="strip l"><div class="holes"></div><div class="marks" id="marksL"></div></div>
+<div class="strip r"><div class="holes"></div><div class="marks" id="marksR"></div></div>
+
 <div class="app">
-  <header><span class="brand">LAIKA SIGNAL</span><span class="film" id="film">[룩백]</span></header>
+  <header>
+    <div class="meta"><span><i class="tri"></i>LAIKA CINEMA · HALL 01</span><span>SIGNAL READY</span></div>
+    <div class="title"><h1>LOOK BACK</h1><span class="ko" id="film">룩백</span><span class="en">(LAIKA SIGNAL)</span></div>
+  </header>
   <p class="lead">이 영화가 나에게<span class="tail">영화였으면</span></p>
   <div class="pad" id="pad">
     <canvas id="ink"></canvas>
+    <div class="label"><span>FRAME 12A</span><span>WRITE YOUR EXPECTATION</span></div>
     <div class="baseline"></div>
+    <i class="corner a"></i><i class="corner b"></i>
     <div class="placeholder">빈칸에 들어갈 기대를 펜으로 적어 주세요</div>
   </div>
   <p class="note">예) 다시 그림을 그리고 싶어지는 · 위로가 되는 · 오래 기억에 남는</p>
@@ -91,10 +179,13 @@
 </div>
 
 <div class="overlay" id="overlay">
-  <div class="signal"><i></i><i></i><i></i></div>
+  <p class="tag" id="ovTag"></p>
+  <div class="leader"><i class="ring o"></i><i class="ring i"></i><div class="sweep"></div><div class="num" id="ovNum">3</div></div>
+  <div class="frame"><span id="ovFrame"></span></div>
   <p class="big" id="ovBig"></p>
   <p class="small" id="ovSmall"></p>
 </div>
+<div class="grain"></div>
 
 <script>
 /* 라이카 시그널 · 손글씨 작성 화면 (아이패드 + 애플펜슬)
@@ -223,20 +314,38 @@ function exportInk() {
   return out.toDataURL('image/png');
 }
 
-/* ── 화면 안내 */
-let ovTimer = 0;
-function show(big, small, { accent = false, spin = false } = {}) {
-  ovBig.textContent = big; ovSmall.textContent = small;
-  ovBig.classList.toggle('accent', accent);
-  overlay.classList.toggle('busy', spin);
-  overlay.classList.add('on');
+/* ── 필름 가장자리 글자 */
+(function () {
+  const run = n => `LAIKA 400-SIGNAL<u><i class="t"></i>${n}A</u><b>${n}</b>`;
+  let l = '', r = '';
+  for (let i = 0; i < 6; i++) { l += run(12 + i) + '<u></u>'; r += run(7 + i) + '<u></u>'; }
+  document.getElementById('marksL').innerHTML = l;
+  document.getElementById('marksR').innerHTML = r;
+})();
+
+/* ── 화면 안내 (필름 리더) */
+let ovTimer = 0, countTimer = 0;
+const ovTag = document.getElementById('ovTag');
+const ovNum = document.getElementById('ovNum');
+const ovFrame = document.getElementById('ovFrame');
+function show(big, small, { kind = 'busy', tag = '', no = '' } = {}) {
+  ovBig.textContent = big; ovSmall.textContent = small; ovTag.textContent = tag;
+  overlay.classList.remove('busy', 'done', 'fail');
+  overlay.classList.add(kind, 'on');
+  clearInterval(countTimer);
+  if (kind === 'busy') {
+    let n = 3; ovNum.textContent = n;
+    countTimer = setInterval(() => { n = n > 1 ? n - 1 : 3; ovNum.textContent = n; }, 1000);
+  }
+  if (kind === 'done') ovFrame.textContent = no ? 'No. ' + String(no).padStart(4, '0') : 'RECEIVED';
+  if (kind === 'fail') ovFrame.textContent = 'NO SIGNAL';
 }
-function hide() { overlay.classList.remove('on'); }
+function hide() { overlay.classList.remove('on'); clearInterval(countTimer); }
 
 btnSend.addEventListener('click', async () => {
   if (busy || !strokes.length) return;
   busy = true; touched(); clearTimeout(ovTimer);
-  show('신호를 송신하고 있어요', '잠시만 기다려 주세요', { spin: true });
+  show('신호를 송신하고 있어요', '잠시만 기다려 주세요', { kind: 'busy', tag: 'TRANSMITTING' });
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 45000);
   try {
@@ -247,20 +356,20 @@ btnSend.addEventListener('click', async () => {
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.ok) {
       clearAll();
-      show('신호를 받았어요', '송신기에서 기록지가 출력되고 있어요.\n잠시 뒤 받아 가세요.', { accent: true });
+      show('신호를 받았어요', '송신기에서 기록지가 출력되고 있어요.\n잠시 뒤 받아 가세요.', { kind: 'done', tag: 'SIGNAL RECEIVED', no: d.no });
       ovTimer = setTimeout(hide, DONE_SHOW_MS);
     } else if (r.ok && d.reason === 'unreadable') {
       clearAll();
-      show('텍스트를 인식하지 못했어요', '조금 더 크고 또박또박, 다시 한번 적어 주세요.');
+      show('텍스트를 인식하지 못했어요', '조금 더 크고 또박또박, 다시 한번 적어 주세요.', { kind: 'fail', tag: 'WEAK SIGNAL' });
       ovTimer = setTimeout(hide, RETRY_SHOW_MS);
     } else {
       console.warn('송신 실패', r.status, d);
-      show('지금은 신호를 보낼 수 없어요', '잠시 뒤 다시 시도하거나 직원에게 알려 주세요.');
+      show('지금은 신호를 보낼 수 없어요', '잠시 뒤 다시 시도하거나 직원에게 알려 주세요.', { kind: 'fail', tag: 'NO SIGNAL' });
       ovTimer = setTimeout(hide, RETRY_SHOW_MS);   // 쓴 글씨는 남겨 둠
     }
   } catch (e) {
     console.warn(e);
-    show('지금은 신호를 보낼 수 없어요', '잠시 뒤 다시 시도하거나 직원에게 알려 주세요.');
+    show('지금은 신호를 보낼 수 없어요', '잠시 뒤 다시 시도하거나 직원에게 알려 주세요.', { kind: 'fail', tag: 'NO SIGNAL' });
     ovTimer = setTimeout(hide, RETRY_SHOW_MS);
   } finally {
     clearTimeout(to);

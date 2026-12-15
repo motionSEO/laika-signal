@@ -95,4 +95,4 @@ python -m kiosk.card
 - GitHub Pages 주소(https://motionseo.github.io/laika-signal/)에서는 K 로 Gemini 키를 이 브라우저에만 저장해 쓸 수 있다.
 
 ## 글꼴
-Pretendard (SIL Open Font License 1.1, `kiosk/fonts/OFL-LICENSE.txt`)
+Pretendard · Anton · Bebas Neue · Courier Prime · Song Myung · Do Hyeon (모두 SIL Open Font License 1.1, `kiosk/fonts/FONTS.md`)
