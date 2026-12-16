@@ -81,7 +81,20 @@
     "id": "thedrama",
     "active": true,
     "ko": "더 드라마",
-    "lines": [],
+    "lines": [
+      {
+        "emotion": "위로",
+        "text": "진정한 사랑은 있는 그대로를 온전히 받아들이는 거야.",
+        "still": "stills/drama-still.jpg",
+        "check": true
+      },
+      {
+        "emotion": "설렘",
+        "text": "안녕, 난 엠마야.",
+        "still": "stills/drama-still.jpg",
+        "check": true
+      }
+    ],
     "order": 4,
     "orig": "The Drama",
     "poster": "stills/poster-thedrama.webp"
