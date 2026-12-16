@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=20"></script>
+<script src="standalone.js?v=21"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -174,16 +174,17 @@ h1 em{font-style:normal;color:var(--accent)}
 #sCover{background:var(--bg);z-index:2;cursor:pointer}
 #sCover .txt{position:relative;z-index:1;width:440px;height:100%;display:flex;flex-direction:column;padding:30px 0 30px 12px}
 #sCover .logo{height:30px;width:auto;align-self:flex-start;display:block}
-#sCover h1{font-size:84px;font-weight:600;line-height:1;margin-top:auto;letter-spacing:.01em}
+#sCover h1{font-size:78px;font-weight:600;line-height:1;margin-top:auto;letter-spacing:.01em;white-space:nowrap}
 #sCover .tag{font-size:26px;font-weight:500;line-height:1.45;margin-top:22px}
 #sCover .tag b{color:var(--accent);font-weight:500}
 #sCover .desc{font-size:17px;color:var(--sub);line-height:1.6;margin-top:16px}
 #sCover .go{margin-top:40px;display:flex;align-items:center;justify-content:space-between;height:68px;padding:0 28px;border-radius:6px;background:var(--accent);color:var(--ink);font-size:23px;font-weight:600;width:100%}
 #sCover .strips{position:absolute;left:50%;top:-180px;width:560px;height:1150px;transform:rotate(-9deg);display:flex;gap:26px;pointer-events:none}
 #sCover .strip{width:250px;height:100%;background:#050506;position:relative;overflow:hidden}
-#sCover .strip::before,#sCover .strip::after{content:'';position:absolute;z-index:1;top:0;bottom:0;width:14px;background:repeating-linear-gradient(#050506 0 10px,#d8d8d4 10px 22px,#050506 22px 30px)}
-#sCover .strip::before{left:10px}#sCover .strip::after{right:10px}
-#sCover .reel{display:flex;flex-direction:column;gap:14px;padding:0 34px;animation:reel 70s linear infinite}
+#sCover .reel::before,#sCover .reel::after{content:'';position:absolute;z-index:1;top:0;bottom:0;width:14px;background:repeating-linear-gradient(#050506 0 10px,#d8d8d4 10px 22px,#050506 22px 30px)}
+#sCover .reel::before{left:10px}#sCover .reel::after{right:10px}
+#sCover .reel{position:relative;padding:0 34px;animation:reel 70s linear infinite}
+#sCover .half{display:flex;flex-direction:column;gap:14px;padding-bottom:14px}
 #sCover .strip:nth-child(2) .reel{animation-duration:90s;animation-delay:-30s}
 #sCover .reel img{width:100%;display:block;background:#15181d}
 @keyframes reel{from{transform:translateY(0)}to{transform:translateY(-50%)}}
@@ -203,7 +204,7 @@ h1 em{font-style:normal;color:var(--accent)}
     <img class="logo" src="laika_logo_white.png" alt="라이카시네마">
     <h1>LAIKA LOG</h1>
     <p class="tag"><b>상영 전 5분,</b><br>라이카에게 신호를 보내세요</p>
-    <p class="desc">영화에서 느끼고 싶은 감정을 한 단어로 적으면,<br>영화 속 한 줄이 기록지로 답장해요.</p>
+    <p class="desc">영화에서 느끼고 싶은 감정을 한 단어로 적으면,<br>영화 속 대사가 출력되며 스탬프를 적립합니다.</p>
     <button class="go" id="cvGo" type="button">시작하기<span aria-hidden="true">→</span></button>
   </div>
   <div class="strips" aria-hidden="true"><div class="strip"><div class="reel" id="reel1"></div></div><div class="strip"><div class="reel" id="reel2"></div></div></div>
@@ -1306,10 +1307,23 @@ function renderCover() {
   if (!ps.length) { $('reel1').innerHTML = $('reel2').innerHTML = ''; return; }
   let a = ps.slice(); while (a.length < 6) a = a.concat(ps);
   const b = a.slice(Math.ceil(a.length / 2)).concat(a.slice(0, Math.ceil(a.length / 2)));
-  const imgs = l => l.concat(l).map(u => `<img src="${esc(u)}" alt="" loading="eager">`).join('');
-  $('reel1').innerHTML = imgs(a); $('reel2').innerHTML = imgs(b);
+  const half = l => `<div class="half">${l.map(u => `<img src="${esc(u)}" alt="" loading="eager">`).join('')}</div>`;
+  for (const [id, l] of [['reel1', a], ['reel2', b]]) {
+    const r = $(id); r.innerHTML = half(l) + half(l);
+    r.querySelectorAll('img').forEach(im => im.addEventListener('load', () => fitReel(r)));
+    fitReel(r);
+  }
+}
+// 필름 구멍(30px 간격)이 끊김 없이 이어지도록 반복 구간 높이를 30px 배수로 맞춤
+function fitReel(r) {
+  r.querySelectorAll('.half').forEach(h => {
+    h.style.paddingBottom = '14px';
+    const ht = h.offsetHeight; if (!ht) return;
+    h.style.paddingBottom = (14 + (30 - ht % 30) % 30) + 'px';
+  });
 }
 $('sCover').addEventListener('click', () => go('sSelect'));
+new MutationObserver(() => { if (!$('sCover').hidden) ['reel1', 'reel2'].forEach(id => fitReel($(id))); }).observe($('sCover'), { attributes: true, attributeFilter: ['hidden'] });
 go('sCover');
 $('filmsEmpty').hidden = false; $('films').hidden = true;
 const loadT = setTimeout(() => { if (!S.films.length) $('filmsMsg').textContent = '상영작을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }, 10000);
