@@ -4,7 +4,7 @@
    - 기록지 번호 · 스탬프: 이 기기의 localStorage
    - 저장: 아이패드 공유 시트(프린트 · 이미지 저장), 안 되면 파일 다운로드 */
 (function () {
-  window.SPUTNIK_VER = 'v11';
+  window.SPUTNIK_VER = 'v12';
   const KEY = 'sputnik-gemini-key';
   const MODEL = 'gemini-2.5-flash';
   const store = 'sputnik:';
@@ -131,9 +131,9 @@
     const key = getKey(); if (!key) return;
     try {
       const t0 = Date.now(); const { model } = await gen(key, { contents: [{ parts: [{ text: 'OK 라고만 답해' }] }] });
-      alert(`연결 성공 ✓\n모델: ${model}\n응답 시간: ${((Date.now() - t0) / 1000).toFixed(1)}초`);
+      alert(`연결 성공 ✓\n모델: ${model}\n응답 시간: ${((Date.now() - t0) / 1000).toFixed(1)}초\n버전: ${window.SPUTNIK_VER}`);
     } catch (e) {
-      alert('연결 실패\n' + (e.detail || e.code || e) + (e.code === 'aq_key' ? '\n\nAQ. 로 시작하는 키가 이 방식에서 거절됐어요. Google Cloud 콘솔에서 AIza 로 시작하는 키를 새로 만들어 넣어 주세요.' : ''));
+      alert('연결 실패 (' + window.SPUTNIK_VER + ')\n' + (e.detail || e.code || e) + (e.code === 'aq_key' ? '\n\nAQ. 로 시작하는 키가 이 방식에서 거절됐어요. Google Cloud 콘솔에서 AIza 로 시작하는 키를 새로 만들어 넣어 주세요.' : ''));
     }
   }
   let taps = [];
