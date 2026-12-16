@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=22"></script>
+<script src="standalone.js?v=23"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -155,6 +155,8 @@ h1 em{font-style:normal;color:var(--accent)}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:10px}
 .keys button{border-radius:6px;background:var(--panel);border:1px solid var(--line);font:400 30px/1 var(--mono)}
 .keys button.fn{font:600 18px/1 Pretendard,sans-serif;color:var(--sub);background:none}
+.keys button{transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s ease}
+.keys button.hit{background:var(--accent);border-color:var(--accent);color:var(--ink);transform:scale(.93);transition:none}
 .board{flex:1;display:flex;flex-direction:column;gap:16px;justify-content:center;text-align:center;min-height:0}
 .board .cardwrap{flex:1;min-height:0}
 .board .stampbox{width:min(100%,720px);align-self:center}
@@ -1192,6 +1194,12 @@ $('rNext').onclick = () => {
 };
 const KEYS = ['1','2','3','4','5','6','7','8','9','지우기','0','전체 지우기'];
 $('keys').innerHTML = KEYS.map(k => `<button class="${k.length > 1 ? 'fn' : ''}" data-k="${k}">${k}</button>`).join('');
+// 누른 버튼을 주황으로 잠깐 반짝여 입력됐음을 알린다
+$('keys').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  b.classList.add('hit'); clearTimeout(b._hitT);
+  b._hitT = setTimeout(() => b.classList.remove('hit'), 160);
+});
 $('keys').addEventListener('click', e => {
   const k = e.target.closest('button')?.dataset.k; if (!k) return;
   if (k === '지우기') S.phone = S.phone.slice(0, -1);
