@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=18"></script>
+<script src="standalone.js?v=19"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -457,7 +457,7 @@ function alignScope() {
 }
 addEventListener('resize', () => requestAnimationFrame(alignScope));
 // 스탬프 적립을 마친 뒤에는 15초, 그 밖의 화면은 2분 동안 입력이 없으면 처음으로.
-// 스탬프 화면에서는 10초가 지나면 남은 시간을 작게 보여 준다.
+// 스탬프 화면에서는 남은 10초부터 숫자를 작게 보여 준다.
 const stampDone = () => !$('sStamp').hidden && !$('stRowDone').hidden;
 const idleMs = () => stampDone() ? 15000 : 120000;
 let warnT = 0, warnI = 0;
@@ -468,7 +468,7 @@ function armBack() {
   warnT = setTimeout(() => {
     const tick = () => { $('autoBack').textContent = Math.max(1, Math.ceil((end - Date.now()) / 1000)); };
     tick(); $('autoBack').hidden = false; warnI = setInterval(tick, 250);
-  }, 10000);
+  }, 5000);   // 남은 10초부터 10, 9, 8 … 1
 }
 function poke() { if (!$('sSelect').hidden || !$('sAdmin').hidden) return; clearTimeout(idle); idle = setTimeout(reset, idleMs()); armBack(); }
 addEventListener('pointerdown', poke);
