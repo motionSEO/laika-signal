@@ -1,6 +1,6 @@
 /* 스푸트니크 — claude.ai 밖(GitHub Pages)에서 돌리기 위한 연결부.
    - 상영작: films.json
-   - AI: Gemini (키는 이 브라우저의 localStorage 에만 저장, 주소 끝에 #key 를 붙여 열면 다시 입력)
+   - AI: Gemini (키는 이 브라우저의 localStorage 에만 저장. 키 입력 · 연결 시험: 주소 끝 #key, 또는 맨 위 SPUTNIK 글자 5번 탭)
    - 기록지 번호 · 스탬프: 이 기기의 localStorage
    - 저장: 아이패드 공유 시트(프린트 · 이미지 저장), 안 되면 파일 다운로드 */
 (function () {
@@ -18,8 +18,8 @@
   }
   function checkHash() {
     if (location.hash === '#key') {
-      askKey();
       history.replaceState(null, '', location.pathname + location.search);
+      setTimeout(() => keyMenu(), 300);
     }
   }
   window.addEventListener('hashchange', checkHash);
@@ -57,6 +57,35 @@
     fr.readAsDataURL(blob);
   });
 
+  // 모델이 없어지면(404) 다음 이름으로, AQ. 키가 헤더로 거절되면 ?key= 방식으로 한 번 더 시도한다.
+  const MODELS = [MODEL, 'gemini-flash-latest', 'gemini-2.0-flash'];
+  const reasonOf = t => { try { const e = JSON.parse(t).error || {}; const d = (e.details || []).find(x => x.reason); return { status: e.code, reason: (d && d.reason) || e.status || '', msg: e.message || '' }; } catch (_) { return { reason: '', msg: String(t).slice(0, 120) }; } };
+  async function gen(key, body) {
+    let last = null;
+    for (const model of MODELS) {
+      for (const how of ['header', 'query']) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` + (how === 'query' ? '?key=' + encodeURIComponent(key) : '');
+        const headers = { 'Content-Type': 'application/json' };
+        if (how === 'header') headers['x-goog-api-key'] = key;
+        let r;
+        try { r = await fetch(url, { method: 'POST', headers, body }); }
+        catch (e) { throw { code: 'network', detail: '인터넷 연결 실패' }; }
+        if (r.ok) return { data: await r.json(), model };
+        const info = reasonOf(await r.text());
+        last = { http: r.status, model, ...info };
+        if (r.status === 429) throw { code: 'rate_limited', detail: `429 ${info.reason}` };
+        if (r.status === 401 && how === 'header') continue;  // AQ. 키: 쿼리 방식으로 재시도
+        break;                                                 // 다른 오류는 다음 모델로
+      }
+      if (last && last.http !== 404) break;                    // 404(모델 없음)일 때만 다음 모델
+    }
+    const detail = `${last.http} ${last.reason}${last.msg ? ' · ' + last.msg.slice(0, 80) : ''} [${last.model}]`;
+    if (last.reason === 'API_KEY_INVALID') { setKey(''); throw { code: 'bad_key', detail }; }
+    if (last.reason === 'ACCESS_TOKEN_TYPE_UNSUPPORTED') throw { code: 'aq_key', detail };
+    if (last.http === 403) throw { code: 'forbidden', detail };
+    throw { code: 'gemini', detail };
+  }
+
   const sample = {
     async json(text, opts = {}) {
       const key = getKey() || askKey();
@@ -64,24 +93,34 @@
       const parts = [];
       for (const im of opts.images || []) parts.push({ inline_data: { mime_type: im.type || 'image/png', data: await b64(im) } });
       parts.push({ text });
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.4, response_mime_type: 'application/json' } }),
-      });
-      if (r.status === 429) throw { code: 'rate_limited' };
-      if (r.status === 400 || r.status === 401 || r.status === 403) {
-        const t = await r.text();
-        if (/API_KEY|api key|PERMISSION/i.test(t)) { setKey(''); throw { code: 'bad_key' }; }
-        throw new Error('Gemini ' + r.status + ' ' + t.slice(0, 200));
-      }
-      if (!r.ok) throw new Error('Gemini ' + r.status);
-      const data = await r.json();
+      const { data } = await gen(key, JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.4, response_mime_type: 'application/json' } }));
       const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
       const m = out.match(/\{[\s\S]*\}/);
-      return m ? JSON.parse(m[0]) : null;
+      if (!m) throw { code: 'gemini', detail: '응답 형식 오류 · ' + (data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || '빈 응답') };
+      return JSON.parse(m[0]);
     },
   };
+
+  // 연결 시험: 주소 끝 #key, 또는 화면 맨 위 'SPUTNIK' 글자를 빠르게 5번 누르기
+  async function keyMenu() {
+    const cur = getKey();
+    const v = ask((cur ? `지금 키: ${cur.slice(0, 4)}…${cur.slice(-4)}\n새 키를 붙여 넣거나, 비워 두고 확인을 누르면 지금 키로 연결을 시험해요.` : 'Gemini API 키를 입력해 주세요.\n이 아이패드의 브라우저에만 저장돼요.'), '');
+    if (v === null) return;
+    if (v.trim()) setKey(v.trim());
+    const key = getKey(); if (!key) return;
+    try {
+      const { model } = await gen(key, JSON.stringify({ contents: [{ parts: [{ text: 'OK 라고만 답해' }] }] }));
+      alert(`연결 성공 ✓\n모델: ${model}`);
+    } catch (e) {
+      alert('연결 실패\n' + (e.detail || e.code || e) + (e.code === 'aq_key' ? '\n\nAQ. 로 시작하는 키가 이 방식에서 거절됐어요. Google Cloud 콘솔에서 AIza 로 시작하는 키를 새로 만들어 넣어 주세요.' : ''));
+    }
+  }
+  let taps = [];
+  document.addEventListener('click', e => {
+    if (!e.target.closest || !e.target.closest('.top .brand')) return;
+    const t = Date.now(); taps = taps.filter(x => t - x < 2500); taps.push(t);
+    if (taps.length >= 5) { taps = []; keyMenu(); }
+  });
 
   const downloads = {
     async save({ filename, data }) {
