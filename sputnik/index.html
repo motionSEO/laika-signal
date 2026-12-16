@@ -298,7 +298,7 @@ var orbitTo = (function () {
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    R = Math.min(W, H) * 0.6; cx = W * 0.6; cy = H * 0.46;
+    R = Math.min(W, H) * 0.6; cx = W * 0.5; cy = H * 0.5;
   }
   function seed() {
     let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
