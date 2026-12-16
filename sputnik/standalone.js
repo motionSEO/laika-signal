@@ -1,10 +1,10 @@
 /* 라이카 로그 — claude.ai 밖(GitHub Pages)에서 돌리기 위한 연결부.
    - 상영작: films.json
-   - AI: Gemini (키는 이 브라우저의 localStorage 에만 저장. 키 입력 · 연결 시험: 주소 끝 #key, 또는 맨 위 SPUTNIK 글자 5번 탭)
+   - AI: Gemini (키는 이 브라우저의 localStorage 에만 저장. 키 입력 · 연결 시험: 주소 끝 #key, 또는 오른쪽 위 STEP 글자 5번 탭)
    - 기록지 번호 · 스탬프: 이 기기의 localStorage
    - 저장: 아이패드 공유 시트(프린트 · 이미지 저장), 안 되면 파일 다운로드 */
 (function () {
-  window.SPUTNIK_VER = 'v12';
+  window.SPUTNIK_VER = 'v13';
   const KEY = 'sputnik-gemini-key';
   const MODEL = 'gemini-2.5-flash';
   const store = 'sputnik:';
@@ -122,7 +122,7 @@
     },
   };
 
-  // 연결 시험: 주소 끝 #key, 또는 화면 맨 위 'LAIKA LOG' 글자를 빠르게 5번 누르기
+  // 연결 시험: 주소 끝 #key, 또는 화면 오른쪽 위 'STEP' 글자를 빠르게 5번 누르기
   async function keyMenu() {
     const cur = getKey();
     const v = ask((cur ? `지금 키: ${cur.slice(0, 4)}…${cur.slice(-4)}\n새 키를 붙여 넣거나, 비워 두고 확인을 누르면 지금 키로 연결을 시험해요.` : 'Gemini API 키를 입력해 주세요.\n이 아이패드의 브라우저에만 저장돼요.'), '');
@@ -138,7 +138,7 @@
   }
   let taps = [];
   document.addEventListener('click', e => {
-    if (!e.target.closest || !e.target.closest('.top .brand')) return;
+    if (!e.target.closest || !e.target.closest('.top')) return;
     const t = Date.now(); taps = taps.filter(x => t - x < 2500); taps.push(t);
     if (taps.length >= 5) { taps = []; keyMenu(); }
   });
