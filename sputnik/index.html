@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>스푸트니크</title>
-<script src="standalone.js?v=7"></script>
+<script src="standalone.js?v=8"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -81,8 +81,14 @@ h1 em{font-style:normal;color:var(--accent)}
 /* 3 마음 읽기 */
 .busyhead{align-items:center;text-align:center}
 .small{color:var(--sub);font-size:19px;line-height:1.5;white-space:pre-line}
-.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
-.scope{position:absolute;width:min(560px,100%);aspect-ratio:1;max-height:100%}
+.stage{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:0}
+.scope{position:relative;flex:1;min-height:0;max-height:440px;aspect-ratio:1}
+.scope .core{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 8px rgba(255,106,26,.18)}
+.meter{width:min(560px,80%);flex:none;display:flex;flex-direction:column;gap:10px}
+.meter .lb{display:flex;justify-content:space-between;font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--sub)}
+.meter .lb b{font-weight:400;color:var(--fg)}
+.meter .track{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
+.meter .fill{height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .25s linear}
 .scope .sw{position:absolute;inset:0;animation:sw 4s linear infinite;transform-origin:50% 50%}
 @keyframes sw{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.scope .sw{animation:none}}
@@ -189,7 +195,7 @@ h1 em{font-style:normal;color:var(--accent)}
   </div>
   <div class="typed" id="typedRow" hidden><input id="typed" maxlength="40" placeholder="기대감을 한 단어로 입력해 주세요" autocomplete="off"></div>
   <button class="toggle" id="toggleType">키보드로 입력하기</button>
-  <div class="row"><button class="btn sec" id="clear" disabled>지우고 다시</button><button class="btn pri" id="send" disabled>다 썼어요, 보내기</button></div>
+  <div class="row"><button class="btn sec" id="clear" disabled>지우고 다시</button><button class="btn pri" id="send" disabled>보내기</button></div>
   <div class="prog"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
 </section>
 
@@ -203,10 +209,11 @@ h1 em{font-style:normal;color:var(--accent)}
   </div>
   <div class="stage">
     <div class="scope" id="leader" aria-hidden="true">
+      <i class="core"></i>
       <svg viewBox="0 0 560 560" fill="none" style="position:absolute;inset:0;width:100%;height:100%"><circle cx="280" cy="280" r="270" stroke="#262B33"/><circle cx="280" cy="280" r="210" stroke="#262B33"/><circle cx="280" cy="280" r="150" stroke="#3A404A"/><circle cx="150" cy="420" r="4" fill="#9AA1AB"/><circle cx="400" cy="440" r="3" fill="#9AA1AB"/></svg>
       <svg class="sw" viewBox="0 0 560 560" fill="none" style="width:100%;height:100%"><path d="M280 280 L280 10 A270 270 0 0 1 513 145 Z" fill="#FF6A1A" fill-opacity=".14"/><line x1="280" y1="280" x2="513" y2="145" stroke="#FF6A1A" stroke-width="2"/><path d="M280 10 A270 270 0 0 1 513 145" stroke="#FF6A1A" stroke-width="3" stroke-linecap="round"/></svg>
     </div>
-    <div class="count" id="bCount"><span>T-MINUS</span><span class="n" id="bNum">8</span><span>초</span></div>
+    <div class="meter" aria-hidden="true"><div class="lb"><span>SIGNAL</span><b id="bPct">0%</b></div><div class="track"><div class="fill" id="bFill"></div></div></div>
   </div>
   <div class="log" id="bLog">
     <div id="p1"><span>› 손글씨 인식</span><b>대기</b></div>
@@ -496,12 +503,14 @@ function learnEta(ms) {
 function logStep(n) {
   ['p1','p2','p3'].forEach((id, i) => { const el = $(id); el.className = n < 0 ? '' : i < n ? 'done' : i === n ? 'now' : ''; el.querySelector('b').textContent = n < 0 ? '대기' : i < n ? '완료' : i === n ? '진행 중' : '대기'; });
 }
+function setMeter(f) { $('bFill').style.width = (f * 100).toFixed(1) + '%'; $('bPct').textContent = Math.round(f * 100) + '%'; }
 function countdown() {
+  setMeter(0);
   const span = eta(), end = performance.now() + span;
   const tick = () => {
     const left = Math.ceil((end - performance.now()) / 1000);
-    $('bNum').textContent = Math.max(1, left);
     const fr = 1 - (end - performance.now()) / span;
+    setMeter(Math.min(.95, Math.max(0, fr)));      // 응답이 오기 전에는 95%에서 멈춘다
     logStep(fr < .25 ? 0 : fr < .6 ? 1 : 2);
     if (left <= 0) $('bSmall').textContent = '거의 다 됐어요. 조금만 기다려 주세요';
   };
@@ -531,7 +540,7 @@ $('send').onclick = async () => {
   const film = S.film; if (!film) return;
   const typedText = typing() ? $('typed').value.trim() : '';
   if (!typedText && !strokes.length) return;
-  busy(true, '', '마음을 읽고 있어요', '적어 주신 기대감에 어울리는 영화 대사를 고르고 있어요.\n숫자가 0이 될 때까지 잠시만 기다려 주세요.');
+  busy(true, '', '마음을 읽고 있어요', '적어 주신 기대감에 어울리는 영화 대사를 고르고 있어요.\n아래 막대가 다 찰 때까지 잠시만 기다려 주세요.');
   const t0 = performance.now();
   let stg = '손글씨 준비';
   try {
@@ -565,7 +574,7 @@ $('send').onclick = async () => {
     $('rSave').hidden = !downloads;
     learnEta(performance.now() - t0);
     clearInterval(cnt);
-    for (let n = Number($('bNum').textContent) - 1; n >= 0; n--) { $('bNum').textContent = n; await new Promise(r => setTimeout(r, 90)); }
+    setMeter(1); await new Promise(r => setTimeout(r, 450));
     await new Promise(r => setTimeout(r, 250));
     go('sDesign');
   } catch (e) {
