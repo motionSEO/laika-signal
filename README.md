@@ -89,11 +89,11 @@ python -m kiosk.card
 - 기록지 디자인: `kiosk/card.py` (4×6 인치, 300dpi = 1200×1800)
 - 작성 화면: `kiosk/pen.html`
 
-## 스푸트니크 아이패드 키오스크 (GitHub Pages)
+## 라이카 로그 (Laika Log) 아이패드 키오스크 (GitHub Pages)
 주소: https://motionseo.github.io/laika-signal/sputnik/
 - 6세대 아이패드 **가로 화면** 기준. Safari로 열고 공유 → '홈 화면에 추가'를 하면 주소창 없이 전체 화면으로 열린다.
 - 처음 AI를 쓸 때 Gemini API 키를 한 번 물어본다. 키는 그 아이패드 브라우저에만 저장된다. 다시 넣으려면 주소 끝에 `#key` 를 붙여 연다.
-- 키 바꾸기 · 연결 시험: 화면 맨 위 'SPUTNIK' 글자를 빠르게 5번 누른다 (홈 화면 앱에서도 됨). 실패하면 오류 코드가 화면에 나온다.
+- 키 바꾸기 · 연결 시험: 화면 맨 위 'LAIKA LOG' 글자를 빠르게 5번 누른다 (홈 화면 앱에서도 됨). 실패하면 오류 코드가 화면에 나온다.
 - 상영작 · 대사 · 포스터: `sputnik/films.json`, 이미지는 `sputnik/stills/`
 - 기록지 저장을 누르면 아이패드 공유 시트가 열린다 → '프린트'로 AirPrint(SELPHY CP1300) 출력, 또는 '이미지 저장'.
 - 기록지 번호와 스탬프는 그 아이패드의 브라우저 저장소에만 쌓인다 (방문 기록을 지우면 사라짐).
