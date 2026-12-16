@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>스푸트니크</title>
-<script src="standalone.js?v=6"></script>
+<script src="standalone.js?v=7"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -721,8 +721,8 @@ function canvas() { const o = document.createElement('canvas'); o.width = CW; o.
 const blob = o => new Promise(r => o.toBlob(r, 'image/png'));
 
 /* ── 레트로 기록지 공통: 흑백 필름 · 인화지 · 그레인 */
-const PAPER = '#EDE9E0', INK = '#1A1917', FILM = '#151413', ACC2 = '#D9622B';
-const ISUB = 'rgba(26,25,23,.55)', PSUB = 'rgba(237,233,224,.58)', EDGE = 'rgba(237,233,224,.8)';
+const PAPER = '#EDE9E0', INK = '#1A1917', ACC2 = '#D9622B', ACC3 = '#F08A4B';
+const ISUB = 'rgba(26,25,23,.55)', PSUB = 'rgba(237,233,224,.6)', EDGE = 'rgba(237,233,224,.78)';
 const MONO = "'JetBrains Mono', ui-monospace, Menlo, monospace";
 const mf = (w, s) => `${w} ${s}px ${MONO}`;
 function spacedW(c, t, sp) { let w = 0; for (const ch of t) w += c.measureText(ch).width + sp; return Math.max(0, w - sp); }
@@ -734,7 +734,7 @@ function spaced(c, t, x, y, sp, align = 'left') {
   for (const ch of t) { c.fillText(ch, xx, y); xx += c.measureText(ch).width + sp; }
   c.textAlign = a; return w;
 }
-const label = (c, t, x, y, col, align = 'left', s = 21) => { c.font = mf(400, s); c.fillStyle = col; return spaced(c, t, x, y, 3, align); };
+const meta = (c, t, x, y, col, align = 'left', s = 18) => { c.font = mf(400, s); c.fillStyle = col; return spaced(c, t, x, y, 3, align); };
 let GRAIN = null;
 function grain(c, a) {
   if (!GRAIN) {
@@ -746,12 +746,12 @@ function grain(c, a) {
   c.save(); c.globalAlpha = a; c.globalCompositeOperation = 'overlay';
   c.fillStyle = c.createPattern(GRAIN, 'repeat'); c.fillRect(0, 0, CW, CH); c.restore();
 }
-// 흑백(또는 세피아) 인화 느낌: 검정을 살짝 띄우고 대비를 조금
-function tone(im, w, h, warm) {
+// 흑백(또는 세피아) 인화 느낌. 칸을 꽉 채우도록 잘라 쓰고, fx·fy 로 자를 위치를 고른다
+function tone(im, w, h, warm, fx = .5, fy = .5) {
   const o = document.createElement('canvas'); o.width = w; o.height = h;
   const c = o.getContext('2d');
   const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
-  c.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, 0, 0, w, h);
+  c.drawImage(im, (im.width - sw) * fx, (im.height - sh) * fy, sw, sh, 0, 0, w, h);
   const d = c.getImageData(0, 0, w, h), p = d.data;
   for (let i = 0; i < p.length; i += 4) {
     let y = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2];
@@ -762,188 +762,192 @@ function tone(im, w, h, warm) {
   }
   c.putImageData(d, 0, 0); return o;
 }
-function photo(c, im, x, y, w, h, warm) {
-  if (im) { c.drawImage(tone(im, w, h, warm), x, y); return; }
+function photo(c, im, x, y, w, h, warm, fx, fy) {
+  w = Math.round(w); h = Math.round(h);
+  if (im) { c.drawImage(tone(im, w, h, warm, fx, fy), x, y); return; }
   c.fillStyle = '#2a2927'; c.fillRect(x, y, w, h);
-  label(c, 'NO STILL', x + w / 2, y + h / 2 + 8, PSUB, 'center', 24);
 }
 const ratioOf = im => im ? im.width / im.height : 16 / 9;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function holes(c, x, w, h, pitch, y0, y1, col) {
   c.fillStyle = col;
   for (let y = y0; y + h <= y1; y += pitch) { rr(c, x, y, w, h, Math.min(5, w / 6)); c.fill(); }
 }
-// 세로 필름 가장자리 글씨: 칸마다 가운데에 번호, 칸 끝에 'SPUTNIK 400 ▸ 12A'
+// 줄바꿈: 띄어쓰기에서만 끊고, 문장이 끝나면 무조건 새 줄. 한 문장 안에서는 줄 길이를 고르게 나눈다
+function breakLines(c, text, maxW) {
+  const sents = String(text).trim().match(/[^.?!…。~]+[.?!…。~]*[”"’']?\s*/g) || [String(text)];
+  const sp = c.measureText(' ').width, out = [];
+  // 쉼표 뒤에서도 새 줄. 단, 너무 짧은 마디(줄 폭의 40% 미만)는 다음 마디와 붙인다
+  const parts = [];
+  for (const s0 of sents.map(t => t.trim()).filter(Boolean)) {
+    const cl = s0.split(/,\s+/).map((x, i, a) => i < a.length - 1 ? x + ',' : x);
+    const merged = [];
+    for (const x of cl) {
+      const last = merged[merged.length - 1];
+      if (last !== undefined && c.measureText(last).width < maxW * .4) merged[merged.length - 1] = last + ' ' + x;
+      else merged.push(x);
+    }
+    if (merged.length > 1 && c.measureText(merged[merged.length - 1]).width < maxW * .4) { const t = merged.pop(); merged[merged.length - 1] += ' ' + t; }
+    parts.push(...merged);
+  }
+  const soft = /(,|데|고|서|며|면|지만|는데|니까|도|면서|라서|어서|아서|게|며|요|죠)$/;
+  for (const s of parts) {
+    const ws = s.split(/\s+/), wd = ws.map(w => c.measureText(w).width), n = ws.length;
+    const best = Array(n + 1).fill(Infinity), prev = Array(n + 1).fill(0); best[0] = 0;
+    for (let j = 1; j <= n; j++) {
+      let w = -sp;
+      for (let i = j - 1; i >= 0; i--) {
+        w += wd[i] + sp;
+        if (w > maxW && i < j - 1) break;
+        const bonus = j < n && soft.test(ws[j - 1]) ? maxW * maxW * .12 : 0;   // 이어지는 말끝 뒤에서 끊으면 가산점
+        const slack = Math.max(0, maxW - w), cost = best[i] + maxW * maxW + slack * slack - bonus;
+        if (cost < best[j]) { best[j] = cost; prev[j] = i; }
+      }
+    }
+    const ls = []; for (let j = n; j > 0; j = prev[j]) ls.unshift(ws.slice(prev[j], j).join(' '));
+    out.push(...ls);
+  }
+  return out;
+}
+// 대사 글자 크기: 최대 줄 수 안에 들어가는 가장 큰 크기
+function lineSet(c, text, w, size, min, maxLines) {
+  let fs = size, ls;
+  for (; fs >= min; fs -= 2) { c.font = sf(500, fs); ls = breakLines(c, `“${text}”`, w); if (ls.length <= maxLines) break; }
+  return { fs: Math.max(fs, min), ls, lh: Math.round(Math.max(fs, min) * 1.6) };
+}
+function drawLines(c, L, x, y, col, align = 'left') {
+  c.font = sf(500, L.fs); c.fillStyle = col; c.textAlign = align;
+  L.ls.forEach((t, i) => c.fillText(t, x, y + L.fs * .9 + i * L.lh));
+  c.textAlign = 'left';
+  return L.fs + (L.ls.length - 1) * L.lh;
+}
+const linesH = L => L.fs + (L.ls.length - 1) * L.lh;
+// 키워드 태그: # 키워드
+function tag(c, kw, x, y, col, s = 30) { c.font = `600 ${s}px Pretendard`; c.fillStyle = col; c.fillText(`# ${kw}`, x, y + s * .86); return s; }
+// 제목(한국어) + 원제
+function head(c, film, x, y, w, col, sub, size, dry) {
+  const s = fit(c, film.ko, sf(600, '{s}'), size, w, 36), o = title(film);
+  const os = o ? fit(c, o, sf(500, '{s}'), 24, w, 16) : 0;
+  const h = s + (o ? 14 + os : 0);
+  if (dry) return h;
+  c.font = sf(600, s); c.fillStyle = col; c.fillText(film.ko, x - 2, y + s * .9);
+  if (o) { c.font = sf(500, os); c.fillStyle = sub; c.fillText(o, x, y + s + 14 + os * .85); }
+  return h;
+}
+// 필름 가장자리: 칸마다 가운데 번호, 칸 끝에 'SPUTNIK 400 ▸ nA'
 function edgeMarks(c, x, frames, side, col) {
   const rot = side === 'L' ? -Math.PI / 2 : Math.PI / 2;
   c.save(); c.fillStyle = col; c.textBaseline = 'middle';
   for (const f of frames) {
-    const mid = (f.y0 + f.y1) / 2, half = (f.y1 - f.y0) / 2;
-    c.save(); c.translate(x, mid); c.rotate(rot);
-    c.font = '600 36px Pretendard'; c.textAlign = 'center'; c.fillText(String(f.n), 0, 0); c.restore();
-    c.save(); c.translate(x, side === 'L' ? f.y1 - 18 : f.y0 + 18); c.rotate(rot);
-    c.font = '600 21px Pretendard'; c.textAlign = 'left';
-    const brand = 'SPUTNIK 400-2LK', tag = `${f.n}A`;
-    const full = spacedW(c, brand, 2) + 52 + spacedW(c, tag, 2);
+    const y0 = Math.max(f.y0, 0), y1 = Math.min(f.y1, CH), half = (y1 - y0) / 2;
+    if (half < 40) continue;
+    c.save(); c.translate(x, (y0 + y1) / 2); c.rotate(rot); c.font = '600 30px Pretendard'; c.textAlign = 'center'; c.fillText(String(f.n), 0, 0); c.restore();
+    c.save(); c.translate(x, side === 'L' ? y1 - 16 : y0 + 16); c.rotate(rot); c.font = '600 18px Pretendard'; c.textAlign = 'left';
+    const brand = 'SPUTNIK 400', tg = `${f.n}A`;
     let xx = 0;
-    if (full < half - 44) { xx += spaced(c, brand, 0, 0, 2) + 22; }
-    if (spacedW(c, tag, 2) + 30 < half - 44) {
-      c.beginPath(); c.moveTo(xx, -8); c.lineTo(xx + 14, 0); c.lineTo(xx, 8); c.closePath(); c.fill();
-      spaced(c, tag, xx + 24, 0, 2);
-    }
+    if (spacedW(c, brand, 2) + 50 + spacedW(c, tg, 2) < half - 40) xx += spaced(c, brand, 0, 0, 2) + 20;
+    if (spacedW(c, tg, 2) + 24 < half - 40) { c.beginPath(); c.moveTo(xx, -7); c.lineTo(xx + 12, 0); c.lineTo(xx, 7); c.closePath(); c.fill(); spaced(c, tg, xx + 20, 0, 2); }
     c.restore();
   }
   c.restore();
 }
-// 키워드 + 대사 (한 열, 라벨이 위). 높이를 돌려주고, dry 면 그리지 않음
-function copy(c, d, x, y, w, col, sub, kcol, k, dry) {
-  const lab = 21, gap = 20, ks = Math.round(56 * k), kl = Math.round(ks * 1.22);
-  c.font = sf(600, ks); const kw = wrapText(c, d.keyword, w).slice(0, 2);
-  const min = Math.round(32 * k); let fs = Math.round(44 * k), ls = [];
-  for (; fs >= min; fs -= 2) { c.font = sf(500, fs); ls = wrapText(c, `“${d.line.text}”`, w); if (ls.length <= 4) break; }
-  fs = Math.max(fs, min);
-  const lh = Math.round(fs * 1.55), kh = ks + (kw.length - 1) * kl, dh = fs + (ls.length - 1) * lh;
-  const sep = Math.round(40 * k);
-  const h = lab + gap + kh + sep + 2 + sep + lab + gap + dh;
-  if (dry) return h;
-  let yy = y;
-  label(c, 'MY KEYWORD', x, yy + lab * .78, sub); yy += lab + gap;
-  c.font = sf(600, ks); c.fillStyle = kcol; kw.forEach((t, i) => c.fillText(t, x - 2, yy + ks * .9 + i * kl)); yy += kh + sep;
-  c.fillStyle = sub; c.globalAlpha = .5; c.fillRect(x, yy, w, 2); c.globalAlpha = 1; yy += 2 + sep;
-  label(c, 'FROM THE FILM', x, yy + lab * .78, sub); yy += lab + gap;
-  c.font = sf(500, fs); c.fillStyle = col; ls.forEach((t, i) => c.fillText(t, x - 2, yy + fs * .9 + i * lh));
-  return h;
-}
-function copyK(c, d, w, avail) { for (const k of [1.3, 1.2, 1.1, 1, .92]) if (copy(c, d, 0, 0, w, '', '', '', k, true) <= avail) return k; return .85; }
-// 제목(크게) + 원제(작게). 높이를 돌려줌
-function head(c, film, x, y, w, col, sub, size, dry) {
-  const s = fit(c, film.ko, sf(600, '{s}'), size, w, 44), o = title(film);
-  const os = o ? fit(c, o, sf(500, '{s}'), 32, w, 18) : 0;
-  const h = s + (o ? 18 + os : 0);
-  if (dry) return h;
-  c.font = sf(600, s); c.fillStyle = col; c.fillText(film.ko, x - 3, y + s * .9);
-  if (o) { c.font = sf(500, os); c.fillStyle = sub; c.fillText(o, x, y + s + 18 + os * .85); }
-  return h;
-}
-const frameNo = no => ((no || 12) - 1) % 36 + 1;
 
-/* ── A 컨택트 시트: 세로 필름 한 줄에 세 칸 (제목 · 장면 · 글) */
+/* ── A 컨택트 시트: 필름 한 줄. 잘린 앞 칸 · 장면 · 글 칸 · 잘린 뒤 칸 */
 async function cardA(d) {
   const [o, c] = canvas(); const im = await stillOf(d);
-  c.fillStyle = FILM; c.fillRect(0, 0, CW, CH);
-  const FX = 196, FW = CW - FX * 2, P = 52, top = 44, bot = CH - 44, g = 30, IWa = FW - P * 2;
-  const th = P + 21 + 34 + head(c, d.film, 0, 0, IWa, '', '', 96, true) + P;
-  const space = bot - top - th - g * 2;
-  let ph = Math.min(Math.round(FW / ratioOf(im)), 720);
-  const need = copy(c, d, 0, 0, IWa, '', '', '', .92, true) + P * 2 + 40;
-  ph = Math.max(380, Math.min(ph, space - need));
-  const ch = space - ph, k = copyK(c, d, IWa, ch - P * 2 - 40);
-  let y = top;
-  const fr = [];
-  // 1 제목 칸
+  c.fillStyle = '#161513'; c.fillRect(0, 0, CW, CH);
+  const FX = 186, FW = CW - FX * 2, P = 50, g = 28, TW = FW - P * 2;
+  const L = lineSet(c, d.line.text, TW, 36, 28, 5);
+  const hh = head(c, d.film, 0, 0, TW, '', '', 64, true);
+  const th = P + 18 + 36 + hh + 34 + 2 + 34 + 30 + 22 + linesH(L) + P;
+  const ph = Math.round(clamp(CH - th - g * 4 - 2 * 150, FW / 1.78, FW));
+  const rest = CH - th - ph - g * 4, pt = Math.round(rest / 2), pb = rest - pt;
+  let y = 0; const fr = [];
+  photo(c, im, FX, y - (FW / 1.5 - pt), FW, FW / 1.5, true, .15, .5); fr.push({ y0: y - 200, y1: y + pt }); y += pt + g;
+  photo(c, im, FX, y, FW, ph, true); fr.push({ y0: y, y1: y + ph }); y += ph + g;
   c.fillStyle = PAPER; c.fillRect(FX, y, FW, th);
-  label(c, 'LAIKA CINEMA · YEONHUI', FX + P, y + P + 16, ISUB);
-  label(c, dstr(d.date), FX + FW - P, y + P + 16, ISUB, 'right');
-  head(c, d.film, FX + P, y + P + 21 + 34, IWa, INK, ISUB, 96);
+  let yy = y + P;
+  meta(c, 'LAIKA CINEMA', FX + P, yy + 14, ISUB); meta(c, dstr(d.date), FX + FW - P, yy + 14, ISUB, 'right'); yy += 18 + 36;
+  head(c, d.film, FX + P, yy, TW, INK, ISUB, 64); yy += hh + 34;
+  c.fillStyle = INK; c.globalAlpha = .25; c.fillRect(FX + P, yy, TW, 2); c.globalAlpha = 1; yy += 2 + 34;
+  tag(c, d.keyword, FX + P, yy, ACC2); yy += 30 + 22;
+  drawLines(c, L, FX + P - 2, yy, INK);
   fr.push({ y0: y, y1: y + th }); y += th + g;
-  // 2 장면 칸 (가로를 꽉 채우고 넘치면 위아래를 잘라냄)
-  photo(c, im, FX, y, FW, ph, true);
-  fr.push({ y0: y, y1: y + ph }); y += ph + g;
-  // 3 글 칸
-  c.fillStyle = PAPER; c.fillRect(FX, y, FW, ch);
-  const cth = copy(c, d, 0, 0, IWa, '', '', '', k, true);
-  copy(c, d, FX + P, y + (ch - 40 - cth) / 2, IWa, INK, ISUB, ACC2, k);
-  label(c, noStr(d.no), FX + FW - P, y + ch - P + 6, ISUB, 'right');
-  label(c, 'SPUTNIK', FX + P, y + ch - P + 6, ISUB);
-  fr.push({ y0: y, y1: y + ch });
-  // 필름 구멍 · 가장자리 글씨
-  const n = frameNo(d.no); fr.forEach((f, i) => f.n = n + i);
-  holes(c, 112, 40, 30, 66, 20, CH - 20, 'rgba(237,233,224,.92)');
-  holes(c, CW - 152, 40, 30, 66, 53, CH - 20, 'rgba(237,233,224,.92)');
-  edgeMarks(c, 58, fr, 'L', EDGE);
-  edgeMarks(c, CW - 58, fr.map(f => ({ ...f, n: f.n + 6 })), 'R', EDGE);
+  photo(c, im, FX, y, FW, FW / 1.5, true, .85, .5); fr.push({ y0: y, y1: y + 200 + pb });
+  const n = 11; fr.forEach((f, i) => f.n = n + i);
+  holes(c, 106, 38, 28, 62, 10, CH, 'rgba(237,233,224,.9)');
+  holes(c, CW - 144, 38, 28, 62, 41, CH, 'rgba(237,233,224,.9)');
+  edgeMarks(c, 56, fr, 'L', EDGE);
+  edgeMarks(c, CW - 56, fr.map(f => ({ ...f, n: f.n + 6 })), 'R', EDGE);
   grain(c, .1);
   return blob(o);
 }
 
-/* ── D 인화 프린트: 검은 필름 위에 흰 테두리 인화지 두 장 */
+/* ── D 인화 프린트: 네모 구멍 필름 위에 흰 테두리 인화지 두 장 */
 async function cardD(d) {
   const [o, c] = canvas(); const im = await stillOf(d);
-  c.fillStyle = '#0F0E0D'; c.fillRect(0, 0, CW, CH);
-  const PX = 176, PW = CW - PX * 2, B = 34, P = 56, IWd = PW - P * 2, g = 44;
-  // 사진 인화지
-  const iw = PW - B * 2;
-  let ih = Math.min(Math.round(iw / ratioOf(im)), 640);
-  const hh = head(c, d.film, 0, 0, IWd, '', '', 84, true);
-  const top = 70, bot = CH - 120;
-  const minCopy = P + hh + 44 + 2 + 44 + copy(c, d, 0, 0, IWd, '', '', '', .92, true) + P;
-  ih = Math.max(360, Math.min(ih, bot - top - g - B * 2 - minCopy));
-  const p1 = ih + B * 2;
-  const avail2 = bot - top - g - p1;
-  const k = copyK(c, d, IWd, avail2 - (P + hh + 44 + 2 + 44 + P));
-  const p2 = Math.min(avail2, P + hh + 44 + 2 + 44 + copy(c, d, 0, 0, IWd, '', '', '', k, true) + P);
-  let y = top + (avail2 - p2) / 2;
-  c.fillStyle = '#F3F1EC'; c.fillRect(PX, y, PW, p1);
+  c.fillStyle = '#100F0E'; c.fillRect(0, 0, CW, CH);
+  const PX = 150, PW = CW - PX * 2, B = 30, P = 52, TW = PW - P * 2, top = 56, g = 40;
+  const L = lineSet(c, d.line.text, TW, 36, 28, 5);
+  const hh = head(c, d.film, 0, 0, TW, '', '', 64, true);
+  const p2 = P + 18 + 36 + hh + 34 + 2 + 34 + 30 + 22 + linesH(L) + P;
+  const iw = PW - B * 2, ih = Math.round(clamp(CH - top * 2 - g - p2 - B * 2, iw / 1.78, iw));
+  const p1 = ih + B * 2, rest = CH - p1 - g - p2;
+  let y = rest / 2;
+  // 남는 위아래는 이웃 인화지가 잘려 보이게 (컨택트 시트처럼)
+  if (rest / 2 > g + 40) {
+    const ex = Math.round(iw / 1.5) + B * 2;
+    for (const [yt, fx] of [[rest / 2 - g - ex, .1], [CH - rest / 2 + g, .9]]) {
+      c.fillStyle = '#F4F2ED'; c.fillRect(PX, yt, PW, ex); photo(c, im, PX + B, yt + B, iw, ex - B * 2, false, fx, .5);
+    }
+  }
+  c.fillStyle = '#F4F2ED'; c.fillRect(PX, y, PW, p1);
   photo(c, im, PX + B, y + B, iw, ih, false);
   const fr = [{ y0: y, y1: y + p1 }]; y += p1 + g;
-  // 글 인화지
-  c.fillStyle = '#F3F1EC'; c.fillRect(PX, y, PW, p2);
+  c.fillStyle = '#F4F2ED'; c.fillRect(PX, y, PW, p2);
   let yy = y + P;
-  head(c, d.film, PX + P, yy, IWd, INK, ISUB, 84); yy += hh + 44;
-  c.fillStyle = INK; c.fillRect(PX + P, yy, IWd, 2); yy += 2 + 44;
-  copy(c, d, PX + P, yy, IWd, INK, ISUB, ACC2, k);
+  meta(c, 'LAIKA CINEMA', PX + P, yy + 14, ISUB); meta(c, dstr(d.date), PX + PW - P, yy + 14, ISUB, 'right'); yy += 18 + 36;
+  head(c, d.film, PX + P, yy, TW, INK, ISUB, 64); yy += hh + 34;
+  c.fillStyle = INK; c.globalAlpha = .25; c.fillRect(PX + P, yy, TW, 2); c.globalAlpha = 1; yy += 2 + 34;
+  tag(c, d.keyword, PX + P, yy, ACC2); yy += 30 + 22;
+  drawLines(c, L, PX + P - 2, yy, INK);
   fr.push({ y0: y, y1: y + p2 });
-  // 네모 구멍 · 가장자리 표시
-  holes(c, 40, 40, 40, 82, 22, CH - 20, '#F3F1EC');
-  holes(c, CW - 80, 40, 40, 82, 22, CH - 20, '#F3F1EC');
-  const n = frameNo(d.no);
-  c.save(); c.fillStyle = PSUB; c.font = mf(400, 21); c.textBaseline = 'middle';
-  for (const [i, f] of fr.entries()) {
-    c.save(); c.translate(124, (f.y0 + f.y1) / 2); c.rotate(-Math.PI / 2); spaced(c, `SP-${dstr(d.date).replace(/\./g, '')}-${String(d.no || 0).padStart(4, '0')}`, 0, 0, 3, 'center'); c.restore();
-    c.save(); c.translate(CW - 124, f.y0 + 40); c.rotate(Math.PI / 2); c.font = '600 26px Pretendard'; c.fillText(String(n + i), 0, 0); c.restore();
-    c.beginPath(); c.moveTo(118, f.y0 + 14); c.lineTo(130, f.y0 + 14); c.lineTo(124, f.y0 + 26); c.closePath(); c.fill();
-  }
+  holes(c, 38, 38, 38, 78, 20, CH, '#F4F2ED');
+  holes(c, CW - 76, 38, 38, 78, 20, CH, '#F4F2ED');
+  c.save(); c.fillStyle = PSUB; c.textBaseline = 'middle';
+  fr.forEach((f, i) => {
+    c.save(); c.translate(112, (f.y0 + f.y1) / 2); c.rotate(-Math.PI / 2); c.font = mf(400, 18); spaced(c, `SP-${dstr(d.date).replace(/\./g, '')}`, 0, 0, 3, 'center'); c.restore();
+    c.save(); c.translate(CW - 112, (f.y0 + f.y1) / 2); c.rotate(Math.PI / 2); c.font = '600 24px Pretendard'; c.textAlign = 'center'; c.fillText(String(21 + i), 0, 0); c.restore();
+    c.beginPath(); c.moveTo(106, f.y0 + 6); c.lineTo(118, f.y0 + 6); c.lineTo(112, f.y0 + 18); c.closePath(); c.fill();
+  });
   c.restore();
-  // 바닥
-  label(c, 'LAIKA CINEMA  ·  SPUTNIK  ·  연희동', CW / 2, CH - 52, PSUB, 'center');
   grain(c, .09);
   return blob(o);
 }
 
-/* ── E 스탬프 넘버: 세피아 사진 + 큰 숫자(모은 스탬프 수) + 선 */
+/* ── E 스크랩북: 세피아 사진 위 키워드 라벨, 아래 제목과 대사 */
 async function cardE(d) {
   const [o, c] = canvas(); const im = await stillOf(d);
   c.fillStyle = '#1C1A17'; c.fillRect(0, 0, CW, CH);
-  const X = 96, W = CW - X * 2, B = 14, top = 84;
-  const hh = head(c, d.film, 0, 0, W, '', '', 92, true);
-  const NS = 250, numH = NS * .78;
-  const fixed = top + 70 + numH + 64 + hh + 64 + 110;      // 사진 외 고정 높이
-  const minCopy = copy(c, d, 0, 0, W, '', '', '', .92, true);
-  let ih = Math.min(Math.round((W - B * 2) / ratioOf(im)), 600);
-  ih = Math.max(320, Math.min(ih, CH - fixed - minCopy - B * 2 - 48));
-  let y = top;
-  // 사진 (얇은 흰 테두리)
-  c.fillStyle = PAPER; c.fillRect(X, y, W, ih + B * 2);
-  photo(c, im, X + B, y + B, W - B * 2, ih, true);
-  y += ih + B * 2 + 70;
-  // 큰 숫자 + 선 + by
-  const num = d.stamps ? pad2(d.stamps) : '00';
-  c.font = sf(600, NS);
-  if (d.stamps) { c.fillStyle = PAPER; c.fillText(num, X - 8, y + numH); }
-  else { c.strokeStyle = PSUB; c.lineWidth = 3; c.strokeText(num, X - 8, y + numH); }  // 적립 전: 빈 숫자
-  const nx = X + c.measureText(num).width + 40, ly = y + numH - 24;
-  c.fillStyle = PAPER; c.fillRect(nx, ly, X + W - nx, 3);
-  label(c, d.stamps ? `STAMP ${pad2(d.stamps)} / 10` : 'STAMP -- / 10', X + W, ly - 26, PAPER, 'right', 24);
-  label(c, 'by LAIKA CINEMA', X + W, ly + 50, PSUB, 'right', 24);
-  y += numH + 64;
-  // 제목
-  head(c, d.film, X, y, W, PAPER, PSUB, 92); y += hh + 64;
-  // 글
-  const bot = CH - 110, k = copyK(c, d, W, bot - 48 - y);
-  copy(c, d, X, y, W, PAPER, PSUB, '#F08A4B', k);
-  // 바닥
-  c.fillStyle = PSUB; c.fillRect(X, CH - 110, W, 2);
-  label(c, 'SPUTNIK 400', X, CH - 62, PAPER);
-  label(c, `${noStr(d.no)}  ·  ${dstr(d.date)}`, X + W, CH - 62, PSUB, 'right');
+  const X = 80, W = CW - X * 2, B = 12, top = 80, bot = 76;
+  const L = lineSet(c, d.line.text, W, 36, 28, 5);
+  const hh = head(c, d.film, 0, 0, W - 260, '', '', 64, true);
+  const below = 56 + hh + 30 + 3 + 40 + linesH(L);
+  const ih = Math.round(clamp(CH - top - bot - below - B * 2, (W - B * 2) / 1.78, (W - B * 2) / .8));
+  const extra = CH - top - bot - below - B * 2 - ih;   // 사진을 더 키울 수 없을 때 남는 높이
+  c.fillStyle = PAPER; c.fillRect(X, top + extra * .35, W, ih + B * 2);
+  photo(c, im, X + B, top + extra * .35 + B, W - B * 2, ih, true);
+  // 키워드 라벨 (흰 띠에 검은 글씨)
+  c.font = '600 30px Pretendard';
+  const kl = breakLines(c, d.keyword, W - 200).slice(0, 2);
+  let ky = top + extra * .35 + B + ih - 40 - kl.length * 54;
+  for (const t of kl) { const tw = c.measureText(t).width; c.fillStyle = PAPER; c.fillRect(X + B + 40, ky, tw + 28, 46); c.fillStyle = INK; c.fillText(t, X + B + 54, ky + 33); ky += 54; }
+  let y = top + extra * .35 + ih + B * 2 + 56 + extra * .65;
+  head(c, d.film, X, y, W - 260, PAPER, PSUB, 64);
+  meta(c, 'LAIKA CINEMA', X + W, y + 22, PAPER, 'right'); meta(c, dstr(d.date), X + W, y + 56, PSUB, 'right');
+  y += hh + 30;
+  c.fillStyle = PAPER; c.fillRect(X, y, W, 3); y += 3 + 40;
+  drawLines(c, L, X - 2, y, PAPER);
   grain(c, .14);
   return blob(o);
 }
@@ -952,43 +956,37 @@ async function cardE(d) {
 async function cardF(d) {
   const [o, c] = canvas(); const im = await stillOf(d);
   c.fillStyle = '#0D0D0C'; c.fillRect(0, 0, CW, CH);
-  const X = 84, W = CW - X * 2;
-  label(c, 'LAIKA CINEMA · YEONHUI', X, 110, PSUB);
-  label(c, dstr(d.date), X + W, 110, PSUB, 'right');
-  c.fillStyle = PSUB; c.globalAlpha = .6; c.fillRect(X, 136, W, 2); c.globalAlpha = 1;
-  const hh = head(c, d.film, X, 184, W, PAPER, PSUB, 100);
-  let y = 184 + hh + 70;
-  // 장면 (양옆 여백 없이)
-  const kwBlock = 21 + 20 + 66 + 40;
-  let ih = Math.min(Math.round(CW / ratioOf(im)), 820);
-  ih = Math.max(520, Math.min(ih, CH - 130 - 80 - kwBlock - 70 - y));
+  const X = 80, W = CW - X * 2;
+  meta(c, 'LAIKA CINEMA', X, 92, PSUB); meta(c, dstr(d.date), X + W, 92, PSUB, 'right');
+  const hh = head(c, d.film, X, 130, W, PAPER, PSUB, 64);
+  const y = 130 + hh + 50, fh = 150;
+  let fs = 38, ls; for (; fs >= 28; fs -= 2) { c.font = sf(500, fs); ls = breakLines(c, d.line.text, CW - 240); if (ls.length <= 4) break; }
+  const lh = Math.round(fs * 1.5), sh = (ls.length - 1) * lh;
+  const ih = Math.round(clamp(CH - y - fh, CW / 1.78, CW)), box = CH - y - fh - ih;
   photo(c, im, 0, y, CW, ih, false);
-  // 자막
-  let fs = 46, ls; for (; fs >= 34; fs -= 2) { c.font = sf(500, fs); ls = wrapText(c, d.line.text, CW - 220); if (ls.length <= 3) break; }
-  const lh = Math.round(fs * 1.45), sh = (ls.length - 1) * lh;
-  const gh = Math.min(ih, sh + 260);
-  const gr = c.createLinearGradient(0, y + ih - gh, 0, y + ih); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.72)');
-  c.fillStyle = gr; c.fillRect(0, y + ih - gh, CW, gh);
-  c.font = sf(500, fs); c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = 'rgba(0,0,0,.85)';
-  let sy = y + ih - 56 - sh;
+  // 자막: 사진 아래 검은 띠에 자리가 있으면 거기에, 없으면 사진 아래쪽에
+  const inBar = box >= sh + fs + 100;
+  let sy;
+  if (inBar) sy = y + ih + (box - sh - fs) / 2 + fs * .85;
+  else {
+    const gh = Math.min(ih, sh + 300);
+    const gr = c.createLinearGradient(0, y + ih - gh, 0, y + ih); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.75)');
+    c.fillStyle = gr; c.fillRect(0, y + ih - gh, CW, gh);
+    sy = y + ih - 64 - sh;
+  }
+  c.font = sf(500, fs); c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.85)';
   for (const t of ls) { c.strokeText(t, CW / 2, sy); c.fillStyle = '#FFFDF6'; c.fillText(t, CW / 2, sy); sy += lh; }
   c.textAlign = 'left';
-  y += ih;
   // 키워드
-  const by = y + (CH - 130 - y - 87) / 2;
-  label(c, 'MY KEYWORD', X, by + 16, PSUB);
-  c.font = sf(600, fit(c, d.keyword, sf(600, '{s}'), 66, W, 36)); c.fillStyle = '#F08A4B'; c.fillText(d.keyword, X - 2, by + 41 + 60);
-  // 바닥
-  c.fillStyle = PSUB; c.globalAlpha = .6; c.fillRect(X, CH - 130, W, 2); c.globalAlpha = 1;
-  label(c, 'SPUTNIK', X, CH - 76, PAPER);
-  label(c, `${noStr(d.no)}  ·  연희동 라이카시네마`, X + W, CH - 76, PSUB, 'right');
+  tag(c, d.keyword, X, CH - fh + (fh - 34) / 2, ACC3, 34);
+  meta(c, 'SPUTNIK', X + W, CH - fh / 2 + 6, PSUB, 'right');
   grain(c, .1);
   return blob(o);
 }
 const DESIGNS = [
   { id: 'A', name: '컨택트 시트', draw: cardA },
   { id: 'D', name: '인화 프린트', draw: cardD },
-  { id: 'E', name: '스탬프 넘버', draw: cardE },
+  { id: 'E', name: '스크랩북', draw: cardE },
   { id: 'F', name: '자막 한 장면', draw: cardF },
 ];
 
@@ -1035,7 +1033,7 @@ $('designs').addEventListener('click', e => {
   for (const x of $('designs').querySelectorAll('.design')) x.classList.toggle('on', x === b);
   $('dGo').disabled = false;
   $('cardImg').src = S.urls[i];
-  $('rNote').textContent = (S.design === 'E' ? '스탬프를 적립하면 큰 숫자 자리에 모은 스탬프 수가 찍혀요. ' : '') + (downloads ? '기록지 저장을 누르면 4×6 사진 크기 이미지로 저장돼요. 저장한 이미지를 AirPrint로 SELPHY 프린터에 보내면 출력돼요.' : '');
+  $('rNote').textContent = (downloads ? '기록지 저장을 누르면 4×6 사진 크기 이미지로 저장돼요. 저장한 이미지를 AirPrint로 SELPHY 프린터에 보내면 출력돼요.' : '');
 });
 $('dGo').onclick = () => { if (S.card) go('sResult'); };
 
