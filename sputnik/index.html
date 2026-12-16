@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=12"></script>
+<script src="standalone.js?v=13"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -43,7 +43,7 @@ h1 em{font-style:normal;color:var(--accent)}
 .btn.pri{background:var(--accent);color:var(--ink);justify-content:space-between;font-size:23px}
 .btn.pri::after{content:'';width:26px;height:26px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E")}
 .btn.pri.print::after{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z'/%3E%3C/svg%3E")}
-.btn.sec{border:1px solid var(--line2);color:var(--fg)}
+.btn.sec{border:1px solid var(--line2);color:var(--fg);background:var(--bg)}
 .btn:disabled{opacity:.35}
 .btn:active:not(:disabled){transform:scale(.99)}
 .row{display:flex;gap:12px;flex:none}.row .btn{flex:1}.row .btn.pri{flex:2}
@@ -285,77 +285,113 @@ h1 em{font-style:normal;color:var(--accent)}
 </section>
 
 <script>
-/* ── 배경: 은은한 은하 궤도 + 단계마다 궤도를 따라 움직이는 행성 */
+/* ── 배경: 얇은 실선의 궤도 구조도 + 단계마다 궤도를 따라 움직이는 행성 */
 var orbitTo = (function () {
   const cv = document.getElementById('orbit'), c = cv.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const TILT = 1.12, YAW = -0.32, SEG = Math.PI / 3;
+  const TILT = 1.16, YAW = -0.30, SEG = Math.PI / 3, MAIN = .72;
+  const LINE = '198,204,212', ACC = '255,106,26';
+  const MONO = "10px 'JetBrains Mono', ui-monospace, Menlo, monospace";
   let W = 0, H = 0, dpr = 1, R = 1, cx = 0, cy = 0;
-  let stars = [], spin = 0, ang = -2.2, target = -2.2, step = 0, loops = 0, last = 0, raf = 0;
+  let stars = [], spin = 0, ang = -2.2, target = -2.2, step = 0, loops = 0, last = 0, lastDraw = 0, raf = 0;
   const base = -2.2;
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    R = Math.min(W, H) * 0.62; cx = W * 0.6; cy = H * 0.42;
+    R = Math.min(W, H) * 0.6; cx = W * 0.6; cy = H * 0.46;
   }
   function seed() {
-    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    stars = Array.from({ length: 420 }, () => {
-      const r = 1.3 * Math.sqrt(rnd()), arm = rnd() < .5 ? 0 : Math.PI;
-      return { r, a: arm + r * 2.7 + (rnd() - .5) * .9, z: (rnd() - .5) * .08 * (1.3 - r), s: .5 + rnd() * 1.2, o: .12 + rnd() * .38 };
-    });
+    let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    stars = Array.from({ length: 140 }, () => ({ r: .2 + 1.3 * Math.sqrt(rnd()), a: rnd() * 7, z: (rnd() - .5) * .3, o: .08 + rnd() * .22 }));
   }
-  // 원판 위 점 (r, a, z) → 화면 좌표 + 깊이
+  // 기울어진 궤도면 위 점 (r, a, z) → 화면 좌표 + 깊이
   function P(r, a, z) {
-    let x = Math.cos(a) * r, y = Math.sin(a) * r;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
     const x1 = x * Math.cos(YAW) - y * Math.sin(YAW), y1 = x * Math.sin(YAW) + y * Math.cos(YAW);
     const y2 = y1 * Math.cos(TILT) - z * Math.sin(TILT), z2 = y1 * Math.sin(TILT) + z * Math.cos(TILT);
-    const k = 1 / (1 + z2 * .35);
+    const k = 1 / (1 + z2 * .3);
     return { x: cx + x1 * R * k, y: cy + y2 * R * k, d: z2, k };
   }
-  function ring(r, col, alpha, dash) {
-    const N = 160; let prev = P(r, 0, 0);
-    c.lineWidth = 1; c.setLineDash(dash || []);
-    for (let i = 1; i <= N; i++) {
-      const q = P(r, i / N * Math.PI * 2, 0);
-      c.strokeStyle = `rgba(${col},${alpha * (.55 + .45 * (.5 - q.d))})`;
-      c.beginPath(); c.moveTo(prev.x, prev.y); c.lineTo(q.x, q.y); c.stroke(); prev = q;
+  const st = (a, col = LINE) => { c.strokeStyle = `rgba(${col},${a})`; };
+  function path(fn, N, a0 = 0, a1 = Math.PI * 2) {
+    c.beginPath();
+    for (let i = 0; i <= N; i++) { const q = fn(a0 + (a1 - a0) * i / N); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }
+    c.stroke();
+  }
+  const orbit = (r, a, dash, col) => { st(a, col); c.setLineDash(dash || []); path(t => P(r, t, 0), 180); c.setLineDash([]); };
+  function cross(x, y, s, a) { st(a); c.beginPath(); c.moveTo(x - s, y); c.lineTo(x + s, y); c.moveTo(x, y - s); c.lineTo(x, y + s); c.stroke(); }
+  function label(t, x, y, a, align = 'center', col = LINE) { c.font = MONO; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = `rgba(${col},${a})`; c.fillText(t, x, y); }
+  // 행성(가운데 천체): 외곽선 + 위도 · 경도선의 와이어프레임
+  function globe() {
+    const r0 = .17, o = P(0, 0, 0), rr = r0 * R;
+    st(.34); c.beginPath(); c.arc(o.x, o.y, rr, 0, 7); c.stroke();
+    // 위도: 원 위의 수평 고리들 (구의 회전축은 화면 세로에서 조금 기운 방향)
+    for (const lat of [-.66, -.33, 0, .33, .66]) {
+      const rl = Math.sqrt(1 - lat * lat) * rr, yl = o.y - lat * rr * .96;
+      st(lat === 0 ? .3 : .16); c.beginPath(); c.ellipse(o.x, yl, rl, rl * .28, 0, 0, Math.PI * 2); c.stroke();
     }
-    c.setLineDash([]);
+    // 경도: 천천히 도는 세로 고리들, 뒤쪽 절반은 더 옅게
+    for (let i = 0; i < 6; i++) {
+      const ph = spin * 6 + i * Math.PI / 6, w = Math.abs(Math.cos(ph)) * rr;
+      st(Math.sin(ph) > 0 ? .2 : .1); c.beginPath(); c.ellipse(o.x, o.y, Math.max(.5, w), rr, 0, 0, Math.PI * 2); c.stroke();
+    }
+    cross(o.x, o.y, 6, .5);
+  }
+  // 큰 궤도의 눈금: 5°마다 짧게, 30°마다 길게
+  function ticks() {
+    for (let i = 0; i < 72; i++) {
+      const a = i / 72 * Math.PI * 2, long = i % 6 === 0;
+      const p = P(MAIN, a, 0), q = P(MAIN + (long ? .045 : .02), a, 0);
+      st(long ? .3 : .16); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke();
+    }
+  }
+  // 번호 붙은 지시선: 위 줄 01~06, 아래 줄 07~12
+  const CALL = [[.3, .4], [MAIN, 1.2], [1.0, 2.1], [.48, 2.9], [1.0, -.4], [MAIN, -1.3], [.48, 4.3], [1.0, 3.6], [.3, 3.2], [MAIN, 2.6], [1.12, 4.9], [.48, 5.6]];
+  function callouts() {
+    CALL.forEach(([r, a], i) => {
+      const p = P(r, a + (r === .48 ? spin * 2 : 0), 0);
+      const dx = p.x < cx ? -1 : 1, ex = p.x + dx * 16, ey = p.y - 16, tx = ex + dx * 16;
+      st(.4); c.beginPath(); c.arc(p.x, p.y, 2, 0, 7); c.stroke();
+      st(.2); c.beginPath(); c.moveTo(p.x + dx * 2, p.y - 2); c.lineTo(ex, ey); c.lineTo(tx, ey); c.stroke();
+      label(String(i + 1).padStart(2, '0'), tx + dx * 4, ey, .38, dx < 0 ? 'right' : 'left');
+    });
+  }
+  // 화면 가장자리의 십자 표시와 얇은 기준선
+  function frame() {
+    for (const fx of [.25, .5, .75]) for (const fy of [.18, .82]) cross(W * fx, H * fy, 5, .2);
+    st(.07); c.beginPath(); c.moveTo(0, H * .18); c.lineTo(W, H * .18); c.moveTo(0, H * .82); c.lineTo(W, H * .82); c.stroke();
   }
   function draw(t) {
+    const moving = Math.abs(target - ang) > .001;
+    if (!moving && t - lastDraw < 50) { raf = requestAnimationFrame(draw); return; }   // 쉴 때는 20fps
+    lastDraw = t;
     const dt = Math.min(.1, (t - last) / 1000 || 0); last = t;
-    if (!still) spin += dt * .012;
+    if (!still) spin += dt * .01;
     ang += (target - ang) * (still ? 1 : Math.min(1, dt * 1.6));
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-    // 은하 중심의 옅은 빛
-    const core = P(0, 0, 0), g = c.createRadialGradient(core.x, core.y, 0, core.x, core.y, R * .55);
-    g.addColorStop(0, 'rgba(200,210,230,.10)'); g.addColorStop(1, 'rgba(200,210,230,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(core.x, core.y, R * .55, 0, 7); c.fill();
-    // 별
-    for (const st of stars) {
-      const q = P(st.r, st.a + spin, st.z);
-      c.fillStyle = `rgba(220,226,235,${st.o * (.6 + .4 * (.5 - q.d))})`;
-      c.fillRect(q.x, q.y, st.s * q.k, st.s * q.k);
-    }
-    // 궤도
-    ring(.42, '154,161,171', .16); ring(1.0, '154,161,171', .12, [2, 6]);
-    ring(.72, '255,106,26', .22);
-    // 행성의 지나온 길
-    for (let i = 24; i > 0; i--) {
-      const a0 = ang - i * .03, q = P(.72, a0, 0), q2 = P(.72, a0 + .03, 0);
-      c.strokeStyle = `rgba(255,106,26,${.5 * (1 - i / 24)})`; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q2.x, q2.y); c.stroke();
-    }
-    // 행성
-    const p = P(.72, ang, 0), pr = 7 * p.k;
-    const gl = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, pr * 5);
-    gl.addColorStop(0, 'rgba(255,106,26,.35)'); gl.addColorStop(1, 'rgba(255,106,26,0)');
-    c.fillStyle = gl; c.beginPath(); c.arc(p.x, p.y, pr * 5, 0, 7); c.fill();
-    c.fillStyle = '#FF6A1A'; c.beginPath(); c.arc(p.x, p.y, pr, 0, 7); c.fill();
-    if (!still || Math.abs(target - ang) > .001) raf = requestAnimationFrame(draw); else raf = 0;
+    c.lineWidth = 0.75;
+    frame();
+    for (const s of stars) { const q = P(s.r, s.a + spin, s.z); c.fillStyle = `rgba(220,226,235,${s.o})`; c.fillRect(q.x, q.y, 1, 1); }
+    // 축: 궤도면의 긴 축과 그에 수직인 축 (점선)
+    st(.14); c.setLineDash([2, 5]);
+    let a = P(1.25, 0, 0), b = P(1.25, Math.PI, 0); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    a = P(1.25, Math.PI / 2, 0); b = P(1.25, -Math.PI / 2, 0); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    c.setLineDash([]);
+    orbit(.3, .26); orbit(.48, .2, [3, 4]); orbit(MAIN, .32); orbit(1.0, .2); orbit(1.12, .14, [1, 5]);
+    ticks(); globe(); callouts();
+    // 지나온 궤도 (주황 실선) + 행성
+    st(.75, ACC); c.lineWidth = 1.2; path(u => P(MAIN, u, 0), 40, ang - .9, ang); c.lineWidth = .75;
+    const p = P(MAIN, ang, 0), pr = 7 * p.k;
+    const gl = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, pr * 4);
+    gl.addColorStop(0, `rgba(${ACC},.28)`); gl.addColorStop(1, `rgba(${ACC},0)`);
+    c.fillStyle = gl; c.beginPath(); c.arc(p.x, p.y, pr * 4, 0, 7); c.fill();
+    st(.95, ACC); c.beginPath(); c.arc(p.x, p.y, pr, 0, 7); c.stroke();
+    c.fillStyle = `rgb(${ACC})`; c.beginPath(); c.arc(p.x, p.y, pr * .4, 0, 7); c.fill();
+    st(.7, ACC); c.beginPath(); c.moveTo(p.x + pr + 3, p.y); c.lineTo(p.x + pr + 26, p.y - 14); c.lineTo(p.x + pr + 70, p.y - 14); c.stroke();
+    label(`STEP 0${step + 1}`, p.x + pr + 30, p.y - 22, .85, 'left', ACC);
+    if (!still || moving) raf = requestAnimationFrame(draw); else raf = 0;
   }
-  function kick() { if (!raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(draw); } }
+  function kick() { if (!raf && !document.hidden) { last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(draw); } }
   size(); seed();
   addEventListener('resize', () => { size(); kick(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else kick(); });
