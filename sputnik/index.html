@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="스푸트니크">
+<meta name="theme-color" content="#0B0D10">
+<link rel="apple-touch-icon" href="icon.png">
+<title>스푸트니크</title>
+<script src="standalone.js"></script>
+<style>
+@font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
+@font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
+@font-face{font-family:Pretendard;font-weight:500 600;src:url(fonts/PretendardJP-SemiBold.woff2) format('woff2');unicode-range:U+3000-30FF,U+31F0-31FF,U+4E00-9FFF,U+FF01-FF9F}
+@font-face{font-family:Anton;src:url(fonts/Anton.woff2) format('woff2')}
+@font-face{font-family:'Noto Serif KR';font-weight:500;src:url(fonts/NotoSerifKR-500.woff2) format('woff2')}
+@font-face{font-family:'Noto Serif KR';font-weight:600;src:url(fonts/NotoSerifKR-600.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:400;src:url(fonts/JetBrainsMono-400.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:600;src:url(fonts/JetBrainsMono-600.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#0B0D10;--panel:#14171C;--fg:#F2F2F0;--sub:#9AA1AB;--dim:#5C636D;--line:#262B33;--line2:#3A404A;--accent:#FF6A1A;--acc-bg:#1A130E;--ink:#0B0D10;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--serif:'Noto Serif KR',serif}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--fg);font:500 17px/1.5 Pretendard,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* 화면 틀 */
+.screen{position:fixed;inset:0;overflow:hidden;padding:max(26px,env(safe-area-inset-top)) max(44px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(44px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+#orbit{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.screen{z-index:1}
+.top{display:flex;justify-content:space-between;align-items:center;font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--sub)}
+.top .brand::before{content:'●';color:var(--accent);margin-right:8px}
+.head{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+h1{font:600 clamp(28px,3.6vw,38px)/1.28 Pretendard,sans-serif}
+h1 em{font-style:normal;color:var(--accent)}
+.hint{color:var(--sub);font-size:18px;line-height:1.5}
+.prog{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:none}
+.prog i{height:4px;background:var(--line)}.prog i.on{background:var(--accent)}
+.btn{height:68px;border-radius:6px;font:600 22px/1 Pretendard,sans-serif;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 28px;flex:none}
+.btn.pri{background:var(--accent);color:var(--ink);justify-content:space-between;font-size:23px}
+.btn.pri::after{content:'';width:26px;height:26px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E")}
+.btn.pri.print::after{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z'/%3E%3C/svg%3E")}
+.btn.sec{border:1px solid var(--line2);color:var(--fg)}
+.btn:disabled{opacity:.35}
+.btn:active:not(:disabled){transform:scale(.99)}
+.row{display:flex;gap:12px;flex:none}.row .btn{flex:1}.row .btn.pri{flex:2}
+
+/* 1 영화 선택 */
+.films{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:14px;align-content:start;align-items:start;padding-bottom:4px;scrollbar-width:none}
+.films::-webkit-scrollbar{display:none}
+.film{display:flex;flex-direction:column;text-align:left;background:var(--panel);border-radius:8px;overflow:hidden;border:1px solid var(--line);position:relative}
+.film.on{border:2px solid var(--accent);background:var(--acc-bg)}
+.film .ph{display:block;width:100%;aspect-ratio:2/3;background:#2A2F37 center/cover}
+.film .poster{display:block;width:100%;height:auto;background:#2A2F37}
+.film .badge{position:absolute;top:10px;right:10px;font:600 13px/1 Pretendard,sans-serif;color:var(--ink);background:var(--accent);padding:7px 12px;border-radius:4px;display:none}
+.film.on .badge{display:block}
+.film .tx{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px}
+.film .ko{font:600 20px/1.25 Pretendard,sans-serif}
+.film .og,.chosen .og{font:500 14px/1.3 var(--serif);color:#B5BBC4}
+.film:disabled{opacity:.45}.film .soon{font:600 14px/1 Pretendard,sans-serif;color:var(--accent);margin-top:4px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--sub)}
+.empty b{font:600 28px/1 var(--mono);color:var(--fg);letter-spacing:.06em}
+
+/* 2 작성 */
+.chosen{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.chosen .ko{font:600 20px/1.2 Pretendard,sans-serif;color:var(--accent)}
+.chosen .back{margin-left:auto;font:600 15px/1 Pretendard,sans-serif;color:var(--sub);padding:12px 4px;text-decoration:underline;text-underline-offset:4px}
+.pad{position:relative;flex:1;min-height:220px;border-radius:8px;border:1px solid var(--line);background:var(--panel) linear-gradient(#1C2027 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#1C2027 1px,transparent 1px) 0 0/40px 40px;background-color:var(--panel);overflow:hidden}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.pad .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--dim);font-size:22px;pointer-events:none;transition:opacity .25s}
+.pad .rec{position:absolute;right:20px;top:16px;font:400 12px/1 var(--mono);color:var(--accent);pointer-events:none}
+.pad .base{position:absolute;left:48px;right:48px;bottom:56px;border-top:1px dashed var(--line2);pointer-events:none}
+.pad.inked .ph{opacity:0}
+.typed{display:flex;gap:10px}
+.typed input{flex:1;height:64px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--fg);font:600 22px Pretendard,sans-serif;padding:0 18px;-webkit-user-select:text;user-select:text}
+.toggle{align-self:flex-start;font:600 15px/1 Pretendard,sans-serif;color:var(--sub);padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+
+/* 3 마음 읽기 */
+.busyhead{align-items:center;text-align:center}
+.small{color:var(--sub);font-size:19px;line-height:1.5;white-space:pre-line}
+.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+.scope{position:absolute;width:min(560px,100%);aspect-ratio:1;max-height:100%}
+.scope .sw{position:absolute;inset:0;animation:sw 4s linear infinite;transform-origin:50% 50%}
+@keyframes sw{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.scope .sw{animation:none}}
+.count{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;font:400 14px/1 var(--mono);color:var(--sub);letter-spacing:.12em}
+.count .n{font:600 clamp(90px,15vh,140px)/1 var(--mono);color:var(--fg);letter-spacing:0}
+.log{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:16px 24px;display:flex;flex-direction:column;gap:8px;font:400 15px/1.4 var(--mono);flex:none}
+.log div{display:flex;justify-content:space-between;gap:12px;color:var(--sub)}
+.log div.done{color:var(--fg)}.log div.done b{color:var(--sub)}
+.log div.now{color:var(--fg)}.log div.now b{color:var(--accent)}
+.log b{font-weight:400}
+.big{font:600 clamp(28px,3.6vw,38px)/1.3 Pretendard,sans-serif}
+
+/* 4 디자인 */
+.designs{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-content:center;scrollbar-width:none}
+.designs::-webkit-scrollbar{display:none}
+.design{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:left;border-radius:8px;padding:18px;border:1px solid var(--line);background:var(--panel)}
+.design img{width:min(100%,200px);aspect-ratio:2/3;object-fit:cover;background:#0e0e0e}
+.design .lb{display:flex;justify-content:space-between;width:100%;font:600 18px/1.2 Pretendard,sans-serif}
+.design .lb em{font-style:normal;color:var(--accent);font-size:15px;display:none}
+.design.on{border:2px solid var(--accent);background:var(--acc-bg)}
+.design.on .lb em{display:inline}
+
+/* 5 결과 */
+.result{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.cardwrap{display:flex;justify-content:center;min-height:0;max-height:100%}
+.cardwrap img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;box-shadow:0 0 0 1px var(--line),0 24px 60px rgba(0,0,0,.5)}
+#sResult .cardwrap{height:100%;align-items:center}
+#sResult .cardwrap img{height:100%;max-height:100%;width:auto}
+.note{font-size:14px;color:var(--sub)}
+
+/* 6 스탬프 */
+.stampbox{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:18px 22px;display:flex;flex-direction:column;gap:14px;flex:none}
+.stampbox .lbl{display:flex;justify-content:space-between;font:400 13px/1 var(--mono);color:var(--sub)}
+.stampbox .lbl b{color:var(--fg);font-weight:400}
+.stamps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+.stamps i{aspect-ratio:1;border-radius:50%;border:1px dashed var(--line2);display:flex;align-items:center;justify-content:center;font:600 12px/1 var(--mono);color:transparent;font-style:normal}
+.stamps i.on{border:0;background:var(--accent);color:transparent}
+.stamps i.now{box-shadow:0 0 0 4px rgba(255,106,26,.3)}
+.stamps i.free{border:1px solid var(--accent);color:var(--accent);font-size:10px}
+.stin{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;gap:12px 28px}
+.stin .keys{grid-column:2;grid-row:1/5;min-height:0}
+.stin .phlabel{grid-column:1;grid-row:2}.stin .phone{grid-column:1;grid-row:3}
+.phlabel{font-size:16px;color:var(--sub)}
+.phone{height:72px;display:flex;align-items:center;padding:0 24px;border:2px solid var(--accent);border-radius:6px;font:400 30px/1 var(--mono);letter-spacing:.06em}
+.phone span{color:var(--dim)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:10px}
+.keys button{border-radius:6px;background:var(--panel);border:1px solid var(--line);font:400 30px/1 var(--mono)}
+.keys button.fn{font:600 18px/1 Pretendard,sans-serif;color:var(--sub);background:none}
+.board{flex:1;display:flex;flex-direction:column;gap:16px;justify-content:center;text-align:center;min-height:0}
+.board .cardwrap{flex:1;min-height:0}
+.board .stampbox{width:min(100%,720px);align-self:center}
+.err{color:var(--accent);font-size:15px}
+
+/* 관리 */
+.admin{overflow-y:auto;-webkit-user-select:text;user-select:text}
+.admin h2{font:600 30px/1.2 Pretendard,sans-serif}
+.admin form,.admin .item{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line2);border-radius:8px;padding:16px}
+.admin label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--sub)}
+.admin input,.admin select{height:48px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--fg);font:500 16px Pretendard,sans-serif;padding:0 12px}
+.admin input[type=file]{height:auto;padding:8px}
+.admin .ln{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center}
+.admin .ln input[type=file]{grid-column:1/-1}
+.admin .mini{height:44px;border-radius:6px;border:1px solid var(--line2);padding:0 14px;font-weight:600}
+.admin .item{flex-direction:row;align-items:center;justify-content:space-between}
+/* 세로로 들었을 때 */
+.rotate{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:40px}
+.rotate svg{width:96px;height:96px}
+.rotate b{font:600 30px/1.3 Pretendard,sans-serif}.rotate span{color:var(--sub);font-size:18px}
+@media (orientation:portrait){body:not(.adm) .rotate{display:flex}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="radar" viewBox="0 0 520 520"><g fill="none" stroke="#262B33"><circle cx="260" cy="260" r="250"/><circle cx="260" cy="260" r="180"/><circle cx="260" cy="260" r="110"/><circle cx="260" cy="260" r="40"/><line x1="10" y1="260" x2="510" y2="260"/><line x1="260" y1="10" x2="260" y2="510"/></g><circle cx="160" cy="390" r="6" fill="#FF6A1A"/></symbol></svg>
+
+<!-- 1 영화 선택 -->
+<canvas id="orbit" aria-hidden="true"></canvas>
+<div class="rotate" id="rotate"><svg viewBox="0 0 96 96" fill="none" stroke="#FF6A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="28" width="68" height="44" rx="6"/><path d="M30 16a26 26 0 0 1 36 0M66 16l1-8M66 16l-8 1"/></svg><b>아이패드를 가로로 돌려주세요</b><span>스푸트니크는 가로 화면에서 이용할 수 있어요.</span></div>
+
+<section class="screen" id="sSelect">
+  <div class="top"><span class="brand">SPUTNIK · MISSION CONTROL</span><span>STEP 01 / 06</span></div>
+  <div class="head">
+    <h1>오늘 관람하는 영화를 골라주세요</h1>
+    <p class="hint">영화를 누른 뒤 아래 버튼을 눌러 시작하세요.</p>
+  </div>
+  <div class="films" id="films"></div>
+  <div class="empty" id="filmsEmpty" hidden><b>NO SIGNAL</b><p id="filmsMsg">상영작을 불러오는 중이에요</p></div>
+  <button class="btn pri" id="selGo" disabled>이 영화로 시작하기</button>
+  <div class="prog"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- 2 작성 -->
+<section class="screen" id="sWrite" hidden>
+  <div class="top"><span class="brand">SPUTNIK · MISSION CONTROL</span><span>STEP 02 / 06</span></div>
+  <div class="head">
+    <div class="chosen"><span class="ko" id="wKo"></span><span class="og" id="wOg"></span><button class="back" id="wBack">영화 다시 고르기</button></div>
+    <h1>영화에 대한 기대감을 한 단어로 적어주세요</h1>
+    <p class="hint">아래 칸에 애플 펜슬로 크게 써주세요.</p>
+  </div>
+  <div class="pad" id="pad">
+    <div class="base"></div>
+    <canvas id="ink"></canvas>
+    <div class="ph">여기에 펜슬로 써주세요</div>
+    <div class="rec">● REC</div>
+  </div>
+  <div class="typed" id="typedRow" hidden><input id="typed" maxlength="40" placeholder="기대감을 한 단어로 입력해 주세요" autocomplete="off"></div>
+  <button class="toggle" id="toggleType">키보드로 입력하기</button>
+  <div class="row"><button class="btn sec" id="clear" disabled>지우고 다시</button><button class="btn pri" id="send" disabled>다 썼어요, 보내기</button></div>
+  <div class="prog"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- 3 마음 읽기 / 안내 -->
+<section class="screen" id="sBusy" hidden>
+  <div class="top"><span class="brand">SPUTNIK · MISSION CONTROL</span><span>STEP 03 / 06</span></div>
+  <div class="head busyhead">
+    <span id="bTag" hidden></span>
+    <p class="big" id="bBig">마음을 읽고 있어요</p>
+    <p class="small" id="bSmall"></p>
+  </div>
+  <div class="stage">
+    <div class="scope" id="leader" aria-hidden="true">
+      <svg viewBox="0 0 560 560" fill="none" style="position:absolute;inset:0;width:100%;height:100%"><circle cx="280" cy="280" r="270" stroke="#262B33"/><circle cx="280" cy="280" r="210" stroke="#262B33"/><circle cx="280" cy="280" r="150" stroke="#3A404A"/><circle cx="150" cy="420" r="4" fill="#9AA1AB"/><circle cx="400" cy="440" r="3" fill="#9AA1AB"/></svg>
+      <svg class="sw" viewBox="0 0 560 560" fill="none" style="width:100%;height:100%"><path d="M280 280 L280 10 A270 270 0 0 1 513 145 Z" fill="#FF6A1A" fill-opacity=".14"/><line x1="280" y1="280" x2="513" y2="145" stroke="#FF6A1A" stroke-width="2"/><path d="M280 10 A270 270 0 0 1 513 145" stroke="#FF6A1A" stroke-width="3" stroke-linecap="round"/></svg>
+    </div>
+    <div class="count" id="bCount"><span>T-MINUS</span><span class="n" id="bNum">8</span><span>초</span></div>
+  </div>
+  <div class="log" id="bLog">
+    <div id="p1"><span>› 손글씨 인식</span><b>대기</b></div>
+    <div id="p2"><span>› 감정 해석</span><b>대기</b></div>
+    <div id="p3"><span>› 당신만을 위한 영화 대사 추천</span><b>대기</b></div>
+  </div>
+  <div class="row" id="bRow" hidden><button class="btn pri" id="bRetry">다시 적기</button></div>
+  <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- 4 디자인 고르기 -->
+<section class="screen" id="sDesign" hidden>
+  <div class="top"><span class="brand">SPUTNIK · MISSION CONTROL</span><span>STEP 04 / 06</span></div>
+  <div class="head"><h1>기록지 디자인을 골라주세요</h1></div>
+  <div class="designs" id="designs"></div>
+  <button class="btn pri print" id="dGo" disabled>기록지 출력하기</button>
+  <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+</section>
+
+<!-- 5 결과 -->
+<section class="screen" id="sResult" hidden>
+  <div class="top"><span class="brand">SPUTNIK · MISSION CONTROL</span><span>STEP 05 / 06</span></div>
+  <div class="head"><h1>라이카로부터 답장이 도착했어요</h1></div>
+  <div class="result">
+    <div class="cardwrap"><img id="cardImg" alt="스푸트니크 기록지"></div>
+  </div>
+  <p id="rRead" hidden></p><p class="note" id="rNote" hidden></p>
+  <div class="row"><button class="btn sec" id="rSave">기록지 저장</button><button class="btn pri" id="rNext">스탬프 적립</button></div>
+  <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+</section>
+
+<!-- 6 스탬프 -->
+<section class="screen" id="sStamp" hidden>
+  <div class="top"><span class="brand">SPUTNIK · MISSION CONTROL</span><span>STEP 06 / 06</span></div>
+  <div class="head">
+    <h1 id="stH">스탬프를 찍어주세요</h1>
+    <p class="hint" id="stHint">휴대폰 번호를 입력하면 스탬프가 쌓여요. 10개를 모으면 무료 관람권을 드려요. 번호는 알아볼 수 없게 바꿔서 저장해요.</p>
+  </div>
+  <div id="stInput" class="stin">
+    <span class="phlabel">휴대폰 번호</span>
+    <div class="phone" id="phone" role="textbox" aria-readonly="true"></div>
+    <div class="keys" id="keys"></div>
+  </div>
+  <div class="board" id="stBoard" hidden>
+    <div class="stampbox"><div class="lbl"><span>STAMP</span><b id="stFrac"></b></div><div class="stamps" id="stamps"></div></div>
+    <p class="big" id="stCount"></p>
+    <div class="cardwrap" id="ticketWrap" hidden><img id="ticketImg" alt="무료 관람권"></div>
+  </div>
+  <p class="err" id="stErr" hidden></p>
+  <div class="row" id="stRowIn"><button class="btn sec" id="stSkip">건너뛰기</button><button class="btn pri" id="stOk" disabled>스탬프 찍기</button></div>
+  <div class="row" id="stRowDone" hidden><button class="btn sec" id="stSaveTicket" hidden>관람권 저장</button><button class="btn sec" id="stSaveCard" hidden>기록지 저장</button><button class="btn pri" id="stEnd">처음으로</button></div>
+  <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+</section>
+
+<!-- 관리 (#admin, 편집 권한이 있을 때만) -->
+<section class="screen admin" id="sAdmin" hidden>
+  <div class="top"><span class="brand">SPUTNIK · 상영작 관리</span><a href="#" style="color:var(--sub)">닫기</a></div>
+  <div id="adList" style="display:flex;flex-direction:column;gap:10px"></div>
+  <form id="adForm">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="adTitle">상영작 추가</h2><button type="button" class="mini" id="adCancel" hidden>새로 추가하기</button></div>
+    <label>한국어 제목 (크게 들어가요)<input id="adKo" required placeholder="예) 룩백"></label>
+    <label>원제 (영화의 원래 언어로, 제목 아래 작게 들어가요)<input id="adOrig" required placeholder="예) ルックバック"></label>
+    <label>포스터 (영화 선택 화면에 크게 들어가요, 세로 2:3)<input type="file" id="adPoster" accept="image/*"><span class="note" id="adPosterNote">포스터 없음 · 없으면 첫 스틸컷을 써요</span></label>
+    <p class="note">대사는 스포일러가 없는 것으로, 감정마다 한 줄씩 넣고 줄마다 스틸컷을 붙여 주세요. 빈 줄은 빼고 저장돼요. 저장하면 「대사 확인 필요」 표시가 지워져요.</p>
+    <div id="adLines" style="display:flex;flex-direction:column;gap:14px"></div>
+    <p class="err" id="adErr" hidden></p>
+    <button class="btn pri" id="adSave">저장하기</button>
+  </form>
+</section>
+
+<script>
+/* ── 배경: 은은한 은하 궤도 + 단계마다 궤도를 따라 움직이는 행성 */
+var orbitTo = (function () {
+  const cv = document.getElementById('orbit'), c = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TILT = 1.12, YAW = -0.32, SEG = Math.PI / 3;
+  let W = 0, H = 0, dpr = 1, R = 1, cx = 0, cy = 0;
+  let stars = [], spin = 0, ang = -2.2, target = -2.2, step = 0, loops = 0, last = 0, raf = 0;
+  const base = -2.2;
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    R = Math.min(W, H) * 0.62; cx = W * 0.6; cy = H * 0.42;
+  }
+  function seed() {
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    stars = Array.from({ length: 420 }, () => {
+      const r = 1.3 * Math.sqrt(rnd()), arm = rnd() < .5 ? 0 : Math.PI;
+      return { r, a: arm + r * 2.7 + (rnd() - .5) * .9, z: (rnd() - .5) * .08 * (1.3 - r), s: .5 + rnd() * 1.2, o: .12 + rnd() * .38 };
+    });
+  }
+  // 원판 위 점 (r, a, z) → 화면 좌표 + 깊이
+  function P(r, a, z) {
+    let x = Math.cos(a) * r, y = Math.sin(a) * r;
+    const x1 = x * Math.cos(YAW) - y * Math.sin(YAW), y1 = x * Math.sin(YAW) + y * Math.cos(YAW);
+    const y2 = y1 * Math.cos(TILT) - z * Math.sin(TILT), z2 = y1 * Math.sin(TILT) + z * Math.cos(TILT);
+    const k = 1 / (1 + z2 * .35);
+    return { x: cx + x1 * R * k, y: cy + y2 * R * k, d: z2, k };
+  }
+  function ring(r, col, alpha, dash) {
+    const N = 160; let prev = P(r, 0, 0);
+    c.lineWidth = 1; c.setLineDash(dash || []);
+    for (let i = 1; i <= N; i++) {
+      const q = P(r, i / N * Math.PI * 2, 0);
+      c.strokeStyle = `rgba(${col},${alpha * (.55 + .45 * (.5 - q.d))})`;
+      c.beginPath(); c.moveTo(prev.x, prev.y); c.lineTo(q.x, q.y); c.stroke(); prev = q;
+    }
+    c.setLineDash([]);
+  }
+  function draw(t) {
+    const dt = Math.min(.1, (t - last) / 1000 || 0); last = t;
+    if (!still) spin += dt * .012;
+    ang += (target - ang) * (still ? 1 : Math.min(1, dt * 1.6));
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    // 은하 중심의 옅은 빛
+    const core = P(0, 0, 0), g = c.createRadialGradient(core.x, core.y, 0, core.x, core.y, R * .55);
+    g.addColorStop(0, 'rgba(200,210,230,.10)'); g.addColorStop(1, 'rgba(200,210,230,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(core.x, core.y, R * .55, 0, 7); c.fill();
+    // 별
+    for (const st of stars) {
+      const q = P(st.r, st.a + spin, st.z);
+      c.fillStyle = `rgba(220,226,235,${st.o * (.6 + .4 * (.5 - q.d))})`;
+      c.fillRect(q.x, q.y, st.s * q.k, st.s * q.k);
+    }
+    // 궤도
+    ring(.42, '154,161,171', .16); ring(1.0, '154,161,171', .12, [2, 6]);
+    ring(.72, '255,106,26', .22);
+    // 행성의 지나온 길
+    for (let i = 24; i > 0; i--) {
+      const a0 = ang - i * .03, q = P(.72, a0, 0), q2 = P(.72, a0 + .03, 0);
+      c.strokeStyle = `rgba(255,106,26,${.5 * (1 - i / 24)})`; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q2.x, q2.y); c.stroke();
+    }
+    // 행성
+    const p = P(.72, ang, 0), pr = 7 * p.k;
+    const gl = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, pr * 5);
+    gl.addColorStop(0, 'rgba(255,106,26,.35)'); gl.addColorStop(1, 'rgba(255,106,26,0)');
+    c.fillStyle = gl; c.beginPath(); c.arc(p.x, p.y, pr * 5, 0, 7); c.fill();
+    c.fillStyle = '#FF6A1A'; c.beginPath(); c.arc(p.x, p.y, pr, 0, 7); c.fill();
+    if (!still || Math.abs(target - ang) > .001) raf = requestAnimationFrame(draw); else raf = 0;
+  }
+  function kick() { if (!raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(draw); } }
+  size(); seed();
+  addEventListener('resize', () => { size(); kick(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else kick(); });
+  kick();
+  return function (n) {
+    if (n < step) loops++;
+    step = n; target = base + (loops * 6 + n) * SEG; kick();
+  };
+})();
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const EMO = ['위로','쉼','설렘','용기','그리움','영감'];
+const S = { films: [], film: null, keyword: '', pick: null, reading: '', no: 0, card: null, phone: '' };
+let db = null, sample = null, downloads = null, assets = null, uid = null, canEdit = false;
+
+
+const pad2 = n => String(n).padStart(2, '0');
+const now = () => new Date();
+const dstr = d => `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
+
+/* ── 화면 전환 + 쉬면 처음으로 */
+const SCREENS = ['sSelect','sWrite','sBusy','sDesign','sResult','sStamp','sAdmin'];
+let idle = 0;
+const STEP = { sSelect: 0, sWrite: 1, sBusy: 2, sDesign: 3, sResult: 4, sStamp: 5 };
+function go(id) {
+  for (const s of SCREENS) $(s).hidden = s !== id;
+  document.body.classList.toggle('adm', id === 'sAdmin');
+  if (id in STEP) orbitTo(STEP[id]);
+  clearTimeout(idle);
+  if (id !== 'sSelect' && id !== 'sAdmin') idle = setTimeout(reset, 120000);
+}
+function poke() { if (!$('sSelect').hidden || !$('sAdmin').hidden) return; clearTimeout(idle); idle = setTimeout(reset, 120000); }
+addEventListener('pointerdown', poke);
+function reset() { S.film = null; S.sel = null; renderFilms(); S.keyword = ''; S.phone = ''; clearInk(); $('typed').value = ''; go('sSelect'); }
+
+/* ── 1 영화 선택 */
+const title = f => String(f?.orig || f?.en || '');
+const latin = t => /^[\x20-\x7E\u00C0-\u024F]*$/.test(t);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => (typeof u === 'string' && (/^stills\/[\w.-]+$/.test(u) || /^\/_blob\/[\w-]+$/.test(u) || /^https:\/\//.test(u))) ? u : '';
+function renderFilms() {
+  const list = S.films.filter(f => f.active !== false);
+  $('films').hidden = !list.length; $('filmsEmpty').hidden = !!list.length;
+  $('films').innerHTML = list.map(f => {
+    const ls = f.lines || [], u = safeUrl((ls.find(l => safeUrl(l.still)) || {}).still);
+    const pu = safeUrl(f.poster);
+    const pic = pu ? `<img class="poster" src="${pu}" alt="">` : `<span class="ph" style="${u ? `background-image:url('${u}')` : ''}"></span>`;
+    return `<button class="film${S.sel === f.id ? ' on' : ''}" data-id="${esc(f.id)}" ${ls.length ? '' : 'disabled'}>${pic}<span class="badge">선택됨</span><span class="tx"><span class="ko">${esc(f.ko)}</span><span class="og${latin(title(f)) ? '' : ' jp'}">${esc(title(f))}</span>${ls.length ? '' : '<span class="soon">대사 준비 중</span>'}</span></button>`;
+  }).join('');
+  if (!list.some(f => f.id === S.sel)) S.sel = null;
+  $('selGo').disabled = !S.sel; $('selGo').hidden = !list.length;
+}
+$('films').addEventListener('click', e => {
+  const b = e.target.closest('.film'); if (!b || b.disabled) return;
+  S.sel = b.dataset.id;
+  for (const x of $('films').querySelectorAll('.film')) x.classList.toggle('on', x === b);
+  $('selGo').disabled = false;
+});
+$('selGo').addEventListener('click', () => {
+  S.film = S.films.find(f => f.id === S.sel); if (!S.film || !(S.film.lines || []).length) return;
+  $('wKo').textContent = S.film.ko; $('wOg').textContent = title(S.film); $('wOg').classList.toggle('jp', !latin(title(S.film)));
+  clearInk(); $('typed').value = ''; go('sWrite'); resize();
+});
+$('wBack').onclick = () => go('sSelect');
+
+/* ── 2 손글씨 */
+const pad = $('pad'), cv = $('ink'), ctx = cv.getContext('2d');
+let strokes = [], cur = null, dpr = 1, penSeen = false;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 3);
+  const r = pad.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); redraw();
+}
+addEventListener('resize', resize);
+const W0 = 5, wOf = p => W0 * (.45 + .9 * (p > 0 ? p : .5));
+function seg(c, a, b, k) { c.lineWidth = (wOf(a.p) + wOf(b.p)) / 2 * k; c.beginPath(); c.moveTo(a.x * k, a.y * k); c.lineTo(b.x * k, b.y * k); c.stroke(); }
+function stroke(c, s, k, col = '#F2F2F0') {
+  c.strokeStyle = c.fillStyle = col; c.lineCap = c.lineJoin = 'round';
+  if (s.pts.length === 1) { const q = s.pts[0]; c.beginPath(); c.arc(q.x * k, q.y * k, wOf(q.p) / 2 * k, 0, 7); c.fill(); return; }
+  for (let i = 1; i < s.pts.length; i++) seg(c, s.pts[i - 1], s.pts[i], k);
+}
+function redraw() { ctx.clearRect(0, 0, cv.width, cv.height); for (const s of strokes) stroke(ctx, s, dpr); }
+// 펜슬을 한 번 쓰면 그 뒤로는 손가락·손바닥 입력을 무시
+function ok(e) { if (e.pointerType === 'pen') { penSeen = true; return true; } return e.pointerType === 'mouse' || !penSeen; }
+const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, p: e.pointerType === 'pen' ? e.pressure : .5 }; };
+cv.addEventListener('pointerdown', e => { if (!ok(e)) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { id: e.pointerId, pts: [pt(e)] }; strokes.push(cur); stroke(ctx, cur, dpr); upd(); });
+cv.addEventListener('pointermove', e => {
+  if (!cur || e.pointerId !== cur.id) return; e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (evs.length ? evs : [e])) { const q = pt(ev), l = cur.pts[cur.pts.length - 1]; if (Math.hypot(q.x - l.x, q.y - l.y) < .6) continue; cur.pts.push(q); seg(ctx, l, q, dpr); }
+});
+const endS = e => { if (cur && e.pointerId === cur.id) { cur = null; upd(); } };
+cv.addEventListener('pointerup', endS); cv.addEventListener('pointercancel', endS);
+for (const t of ['gesturestart','gesturechange','dblclick','contextmenu']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.films,.designs,.result,.admin')) e.preventDefault(); }, { passive: false });
+function typing() { return !$('typedRow').hidden; }
+function upd() {
+  const has = typing() ? $('typed').value.trim().length > 0 : strokes.length > 0;
+  pad.classList.toggle('inked', strokes.length > 0);
+  $('clear').disabled = !has; $('send').disabled = !has;
+}
+function clearInk() { strokes = []; cur = null; redraw(); upd(); }
+$('clear').onclick = () => { if (typing()) { $('typed').value = ''; upd(); } else clearInk(); };
+$('typed').addEventListener('input', upd);
+$('toggleType').onclick = () => {
+  const t = !typing();
+  $('typedRow').hidden = !t; pad.hidden = t;
+  $('toggleType').textContent = t ? '펜으로 쓰기' : '키보드로 입력하기';
+  if (t) $('typed').focus(); else resize();
+  upd();
+};
+function inkBlob() {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const s of strokes) for (const q of s.pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  x0 -= 24; y0 -= 24; x1 += 24; y1 += 24;
+  const w = x1 - x0, h = y1 - y0, k = Math.min(2, 1400 / w, 1000 / h);
+  const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(w * k)); o.height = Math.max(1, Math.round(h * k));
+  const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, o.width, o.height); c.translate(-x0 * k, -y0 * k);
+  for (const s of strokes) stroke(c, s, k, '#171717');
+  return new Promise(r => o.toBlob(r, 'image/png'));
+}
+
+/* ── 3 AI */
+let cnt = 0;
+function busy(on, tag, big, small, retry) {
+  $('bTag').textContent = tag; $('bBig').textContent = big; $('bSmall').textContent = small;
+  document.querySelector('#sBusy .stage').hidden = !on; $('bLog').hidden = !on; $('bRow').hidden = !retry;
+  logStep(on ? 0 : -1);
+  clearInterval(cnt);
+  if (on) countdown();
+  go('sBusy');
+}
+/* 카운트다운: 이 기기에서 실제로 걸린 시간의 평균에서 시작해 0초에 맞춰 끝난다 */
+const ETA_KEY = 'laika-signal-eta';
+function eta() {
+  let v = 0; try { v = Number(localStorage.getItem(ETA_KEY)) || 0; } catch (e) {}
+  return Math.min(30000, Math.max(3000, v || 8000));
+}
+function learnEta(ms) {
+  const v = Math.round(eta() * 0.6 + Math.min(30000, Math.max(1000, ms)) * 0.4);
+  try { localStorage.setItem(ETA_KEY, String(v)); } catch (e) {}
+}
+function logStep(n) {
+  ['p1','p2','p3'].forEach((id, i) => { const el = $(id); el.className = n < 0 ? '' : i < n ? 'done' : i === n ? 'now' : ''; el.querySelector('b').textContent = n < 0 ? '대기' : i < n ? '완료' : i === n ? '진행 중' : '대기'; });
+}
+function countdown() {
+  const span = eta(), end = performance.now() + span;
+  const tick = () => {
+    const left = Math.ceil((end - performance.now()) / 1000);
+    $('bNum').textContent = Math.max(1, left);
+    const fr = 1 - (end - performance.now()) / span;
+    logStep(fr < .25 ? 0 : fr < .6 ? 1 : 2);
+    if (left <= 0) $('bSmall').textContent = '거의 다 됐어요. 조금만 기다려 주세요';
+  };
+  tick(); cnt = setInterval(tick, 200);
+}
+$('bRetry').onclick = () => { clearInk(); go('sWrite'); resize(); };
+
+function prompt(film, typedText) {
+  const lines = film.lines.map((l, i) => `${i + 1}. [${l.emotion}] ${l.text}`).join('\n');
+  return `너는 서울 연희동 라이카시네마 로비의 체험 「스푸트니크」의 AI야.
+관객이 오늘 볼 영화는 「${film.ko}」(원제: ${title(film)}).
+${typedText ? `관객이 이 영화에 기대하는 점이나 궁금한 점을 키워드로 입력했어: "${typedText}"` : '첨부 이미지는 관객이 이 영화에 기대하는 점이나 궁금한 점을 손으로 쓴 키워드야.'}
+
+할 일:
+1. ${typedText ? '입력한 키워드를 그대로 keyword 에 옮겨.' : '손글씨를 읽어 keyword 에 그대로 옮겨 (맞춤법을 고치지 말 것). 글자가 아니거나 읽을 수 없으면 readable 을 false 로.'}
+2. 키워드에 담긴 관객의 마음을 감정 6가지(${EMO.join('·')})로 나눠 0~100 점수로.
+3. 그 마음을 두세 문장으로 읽어 줘. 존댓말, 따뜻하지만 담백하게, 영화 줄거리나 결말은 말하지 말 것.
+4. 아래 대사 목록에서 지금 이 관객에게 가장 어울리는 한 줄의 번호를 pick 으로. 목록에 없는 대사는 절대 만들지 말 것.
+
+대사 목록:
+${lines}
+
+JSON 하나만 답해: {"readable": true, "keyword": "...", "emotions": {"위로": 0, "쉼": 0, "설렘": 0, "용기": 0, "그리움": 0, "영감": 0}, "reading": "...", "pick": 1}`;
+}
+
+$('send').onclick = async () => {
+  const film = S.film; if (!film) return;
+  const typedText = typing() ? $('typed').value.trim() : '';
+  if (!typedText && !strokes.length) return;
+  busy(true, '', '마음을 읽고 있어요', '적어 주신 기대감에 어울리는 영화 대사를 고르고 있어요.\n숫자가 0이 될 때까지 잠시만 기다려 주세요.');
+  const t0 = performance.now();
+  try {
+    if (!sample) throw { code: 'no_sample' };
+    const opts = { modelTier: 'default', cache: false };
+    if (!typedText) opts.images = [await inkBlob()];
+    const r = await sample.json(prompt(film, typedText), opts);
+    const kw = String(r?.keyword ?? '').trim().slice(0, 40);
+    if (!r || r.readable === false || !kw) {
+      busy(false, '', '글씨를 읽지 못했어요', '조금 더 크고 또박또박, 다시 한번 적어 주세요.', true);
+      return;
+    }
+    const i = Math.min(film.lines.length, Math.max(1, parseInt(r.pick, 10) || 1)) - 1;
+    S.keyword = kw; S.pick = film.lines[i]; S.reading = String(r.reading ?? '').slice(0, 400);
+    S.no = await nextNo();
+    logStep(3); $('bBig').textContent = '기록지를 만들고 있어요'; $('bSmall').textContent = '네 가지 디자인으로 기록지를 만들고 있어요.\n잠시만 기다려 주세요.';
+    const data = { film, keyword: kw, line: S.pick, no: S.no, date: now(), stamps: 0 };
+    S.data = data;
+    for (const u of S.urls || []) URL.revokeObjectURL(u);
+    S.blobs = []; S.urls = [];
+    await fontsReady();
+    for (const ds of DESIGNS) { const b = await ds.draw(data); S.blobs.push(b); S.urls.push(URL.createObjectURL(b)); }
+    $('designs').innerHTML = DESIGNS.map((ds, i) => `<button class="design" data-i="${i}"><img src="${S.urls[i]}" alt="${ds.id} ${ds.name}"><span class="lb"><span>${ds.id} · ${ds.name}</span><em>선택됨</em></span></button>`).join('');
+    $('dGo').disabled = true;
+    $('rRead').textContent = S.reading;
+    $('rNote').textContent = downloads ? '기록지 저장을 누르면 4×6 사진 크기 이미지로 저장돼요. 저장한 이미지를 AirPrint로 SELPHY 프린터에 보내면 출력돼요.' : '';
+    $('rSave').hidden = !downloads;
+    learnEta(performance.now() - t0);
+    clearInterval(cnt);
+    for (let n = Number($('bNum').textContent) - 1; n >= 0; n--) { $('bNum').textContent = n; await new Promise(r => setTimeout(r, 90)); }
+    await new Promise(r => setTimeout(r, 250));
+    go('sDesign');
+  } catch (e) {
+    console.warn(e);
+    const why = e?.code === 'no_key' ? 'AI 키가 아직 없어요. 주소 끝에 #key 를 붙여 열고 Gemini 키를 넣어 주세요.' : e?.code === 'bad_key' ? 'AI 키가 맞지 않아요. 다시 시도하면 키를 새로 물어봐요.' : e?.code === 'not_granted' ? 'AI 사용이 허용되지 않았어요. 화면 위 권한 메뉴에서 허용해 주세요.' : e?.code === 'rate_limited' ? '요청이 많아요. 잠시 뒤 다시 시도해 주세요.' : '잠시 뒤 다시 시도하거나 직원에게 알려 주세요.';
+    busy(false, '', '지금은 대사를 찾을 수 없어요', why, true);
+  }
+};
+
+/* ── 기록지 번호 */
+async function nextNo() {
+  if (!db || !uid) return 0;
+  try {
+    const ref = db.doc(`data/users/${uid}/kiosk`);
+    const s = await ref.get();
+    const n = ((s.exists && s.data().no) || 0) + 1;
+    await ref.set({ no: n });
+    return n;
+  } catch (e) { console.warn(e); return 0; }
+}
+
+/* ── 기록지 그리기 (1200×1800 = 4×6인치 300dpi) */
+const CW = 1200, CH = 1800;
+const C = { bg: '#171717', fg: '#F2F2F2', acc: '#FF742F', ink: '#171717' };
+const IMP = 'Impact, Anton, sans-serif';
+function loadImg(src) { return new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+function bw(im, w, h) {
+  const o = document.createElement('canvas'); o.width = w; o.height = h;
+  const c = o.getContext('2d');
+  const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s;
+  c.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, 0, 0, w, h);
+  const d = c.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    let y = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2];
+    y = Math.max(0, Math.min(255, (y - 128) * 1.12 + 128 + (Math.random() - .5) * 14));
+    p[i] = p[i + 1] = p[i + 2] = y;
+  }
+  c.putImageData(d, 0, 0); return o;
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function tri(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - s / 2); c.lineTo(x, y + s / 2); c.lineTo(x + s * .86, y); c.closePath(); c.fill(); }
+function wrapText(c, text, maxW) {
+  const out = []; let line = '';
+  for (const word of text.split(/(\s+)/)) {
+    if (!word) continue;
+    const t = line + word;
+    if (c.measureText(t).width <= maxW || !line.trim()) {
+      if (c.measureText(t).width > maxW) { // 한 단어가 너무 길면 글자 단위로
+        for (const ch of word) { if (c.measureText(line + ch).width > maxW && line) { out.push(line); line = ''; } line += ch; }
+      } else line = t;
+    } else { out.push(line.trimEnd()); line = word.trimStart(); }
+  }
+  if (line.trim()) out.push(line.trim());
+  return out;
+}
+function fit(c, text, font, size, maxW, min) {
+  let s = size; do { c.font = font.replace('{s}', s); if (c.measureText(text).width <= maxW) break; s -= 4; } while (s > min);
+  return s;
+}
+function filmFrame(c, frameNo) {
+  c.fillStyle = C.bg; c.fillRect(0, 0, CW, CH);
+  // 톱니 구멍
+  c.fillStyle = 'rgba(242,242,242,.9)';
+  for (let y = 26; y < CH; y += 84) { rr(c, 30, y, 46, 34, 7); c.fill(); rr(c, CW - 76, y + 42, 46, 34, 7); c.fill(); }
+  // 가장자리 글자
+  c.save(); c.translate(112, CH - 40); c.rotate(-Math.PI / 2);
+  c.font = '600 22px Pretendard'; c.fillStyle = 'rgba(242,242,242,.45)'; c.textBaseline = 'middle';
+  let x = 0;
+  for (let k = 0; x < CH - 80; k++) {
+    const t = 'LAIKA CINEMA  SPUTNIK 400'; c.fillText(t, x, 0); x += c.measureText(t).width + 40;
+    tri(c, x, 0, 18, C.acc); c.fillStyle = 'rgba(242,242,242,.45)'; x += 24;
+    c.fillText(`${frameNo + k}A`, x, 0); x += c.measureText(`${frameNo + k}A`).width + 40;
+    c.font = `40px ${IMP}`; c.fillStyle = 'rgba(242,242,242,.75)'; c.fillText(String(frameNo + k), x, 2); x += c.measureText(String(frameNo + k)).width + 60;
+    c.font = '600 22px Pretendard'; c.fillStyle = 'rgba(242,242,242,.45)';
+  }
+  c.restore();
+  c.save(); c.translate(CW - 112, 40); c.rotate(Math.PI / 2);
+  c.font = '600 22px Pretendard'; c.fillStyle = 'rgba(242,242,242,.45)'; c.textBaseline = 'middle';
+  x = 0;
+  for (let k = 0; x < CH - 80; k++) {
+    const t = 'KEEP THE SIGNAL  LAIKA CINEMA'; c.fillText(t, x, 0); x += c.measureText(t).width + 40;
+    c.font = `40px ${IMP}`; c.fillStyle = 'rgba(242,242,242,.75)'; c.fillText(String(frameNo + 7 + k), x, 2); x += c.measureText(String(frameNo + 7 + k)).width + 60;
+    c.font = '600 22px Pretendard'; c.fillStyle = 'rgba(242,242,242,.45)';
+  }
+  c.restore();
+}
+const L = 160, R = CW - 160, IW = R - L;
+function hr(c, y, a = .35) { c.fillStyle = `rgba(242,242,242,${a})`; c.fillRect(L, y, IW, 2); }
+async function fontsReady() { try { await Promise.all([document.fonts.load('600 40px Pretendard'), document.fonts.load('600 40px Pretendard', 'ルック映画'), document.fonts.load('500 40px Pretendard'), document.fonts.load('40px Anton'), document.fonts.load(`500 40px ${SERIF}`, '가Aル'), document.fonts.load(`600 40px ${SERIF}`, '가Aル')]); } catch (e) {} }
+
+/* ── 공통 조각 */
+const SUB = 'rgba(242,242,242,.6)', DSUB = 'rgba(23,23,23,.55)';
+// 제목·세부 글은 세리프(Noto Serif KR), 없는 글자는 프리텐다드로
+const SERIF = "'Noto Serif KR', Pretendard, serif";
+const sf = (w, s) => `${w} ${s}px ${SERIF}`;
+function subFont(t, s) { return sf(500, s); }
+function subText(t) { return t; }
+// 한국어 제목(크게) + 원제(작게). 끝난 y 를 돌려줌 (y 는 글자 윗선)
+function titleBlock(c, film, x, y, maxW, col, sub, size = 92) {
+  const s = fit(c, film.ko, sf(600, '{s}'), size, maxW, 48);
+  c.font = sf(600, s); c.fillStyle = col; c.fillText(film.ko, x - 3, y + s * .88);
+  y += s * 1.08 + 14;
+  const o = title(film);
+  if (o) { const os = fit(c, o, sf(500, '{s}'), 34, maxW, 18); c.font = sf(500, os); c.fillStyle = sub; c.fillText(o, x, y + os * .9); y += os + 6; }
+  return y;
+}
+// 원본 비율 그대로: 너비를 꽉 채우고, 너무 길면 높이에 맞춰 너비를 줄인다
+function fitBox(im, maxW, maxH) {
+  const r = im ? im.width / im.height : 16 / 9;
+  let w = maxW, h = Math.round(maxW / r);
+  if (h > maxH) { h = Math.round(maxH); w = Math.round(maxH * r); }
+  return { w, h };
+}
+const stillOf = d => loadImg(safeUrl(d.line.still));
+function still(c, im, x, y, w, h, r) {
+  c.save(); rr(c, x, y, w, h, r); c.clip();
+  if (im) c.drawImage(bw(im, w, h), x, y);
+  else {
+    c.fillStyle = '#2b2b2b'; c.fillRect(x, y, w, h);
+    c.strokeStyle = 'rgba(242,242,242,.12)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y + h); c.moveTo(x + w, y); c.lineTo(x, y + h); c.stroke();
+    c.font = `46px ${IMP}`; c.fillStyle = 'rgba(242,242,242,.35)'; c.textAlign = 'center';
+    c.fillText('STILL', x + w / 2, y + h / 2 + 16); c.textAlign = 'left';
+  }
+  c.restore();
+}
+// 키워드 + 대사 묶음. 높이만 재려면 dry=true, k 는 글자 크기 배율
+function words(c, { keyword, line }, x, y, w, col, sub, dry, k = 1) {
+  const lw = 210, tw2 = w - lw;
+  const ks = Math.round(50 * k), kl = Math.round(62 * k);
+  c.font = sf(600, ks); const kw = wrapText(c, keyword, tw2).slice(0, 2);
+  let fs = Math.round(46 * k), ls;
+  const min = Math.round(34 * k);
+  for (; fs >= min; fs -= 2) { c.font = sf(500, fs); ls = wrapText(c, `“${line.text}”`, tw2); if (ls.length <= 3) break; }
+  fs = Math.max(fs, min);
+  const kh = ks + (kw.length - 1) * kl, dh = fs + (ls.length - 1) * fs * 1.5;
+  const h = kh + 44 + 2 + 52 + dh;
+  if (dry) return h;
+  c.font = sf(500, 24); c.fillStyle = sub; c.fillText('MY KEYWORD', x, y + 36);
+  c.font = sf(600, ks); c.fillStyle = C.acc; kw.forEach((t, i) => c.fillText(t, x + lw, y + ks * .88 + i * kl));
+  let yy = y + kh + 26; c.fillStyle = sub; c.globalAlpha = .45; c.fillRect(x, yy, w, 2); c.globalAlpha = 1; yy += 26;
+  c.font = sf(500, 24); c.fillStyle = sub; c.fillText('FROM THE FILM', x, yy + 32);
+  c.font = sf(500, fs); c.fillStyle = col; ls.forEach((t, i) => c.fillText(t, x + lw, yy + fs * .86 + i * fs * 1.5));
+  return h;
+}
+// 남는 높이 안에서 가장 크게 쓸 수 있는 배율
+function bestK(c, d, w, avail) {
+  for (const k of [1.4, 1.3, 1.2, 1.1]) if (words(c, d, 0, 0, w, '', '', true, k) <= avail) return k;
+  return 1;
+}
+const noStr = no => no ? `No. ${String(no).padStart(4, '0')}` : 'No. ----';
+function canvas() { const o = document.createElement('canvas'); o.width = CW; o.height = CH; const c = o.getContext('2d'); c.textBaseline = 'alphabetic'; return [o, c]; }
+const blob = o => new Promise(r => o.toBlob(r, 'image/png'));
+
+/* ── A 세로 필름: 밝은 칸 네 개가 필름처럼 이어짐. 남는 높이는 글 칸이 받는다 */
+async function cardA(d) {
+  const [o, c] = canvas(); filmFrame(c, 12); const im = await stillOf(d);
+  const g = 26, top = 40, bot = CH - 40, x = L + 34, w = IW - 68;
+  const h1 = 250, h4 = 120, avail = bot - top - h1 - h4 - g * 3;
+  const pad = 80, wh0 = words(c, d, x, 0, w, C.ink, DSUB, true) + pad;
+  const sb = fitBox(im, IW, avail - wh0);
+  const wh = avail - sb.h, k = bestK(c, d, w, wh - pad), th = words(c, d, x, 0, w, C.ink, DSUB, true, k);
+  let y = top;
+  c.fillStyle = C.fg; rr(c, L, y, IW, h1, 12); c.fill();
+  c.font = `30px ${IMP}`; c.fillStyle = C.ink; c.fillText('LAIKA CINEMA', x, y + 56);
+  c.font = sf(500, 24); c.textAlign = 'right'; c.fillStyle = DSUB; c.fillText(dstr(d.date), L + IW - 34, y + 54); c.textAlign = 'left';
+  titleBlock(c, d.film, x, y + 84, w, C.ink, DSUB, 88);
+  y += h1 + g;
+  still(c, im, L + (IW - sb.w) / 2, y, sb.w, sb.h, 12); y += sb.h + g;
+  c.fillStyle = C.fg; rr(c, L, y, IW, wh, 12); c.fill();
+  words(c, d, x, y + (wh - th) / 2 - 6, w, C.ink, DSUB, false, k); y += wh + g;
+  c.fillStyle = C.fg; rr(c, L, y, IW, h4, 12); c.fill();
+  tri(c, x, y + 60, 22, C.acc);
+  c.font = `34px ${IMP}`; c.fillStyle = C.ink; c.fillText('SPUTNIK 400', x + 34, y + 72);
+  c.font = sf(500, 24); c.fillStyle = DSUB; c.textAlign = 'right';
+  c.fillText(`${noStr(d.no)} · 연희동 라이카시네마`, L + IW - 34, y + 70); c.textAlign = 'left';
+  return blob(o);
+}
+
+/* ── D 35mm 한 컷: 검은 필름 위에 바로. 사진과 글 묶음을 남은 공간 가운데에 */
+async function cardD(d) {
+  const [o, c] = canvas(); filmFrame(c, 12); const im = await stillOf(d);
+  c.fillStyle = C.fg; c.font = `44px ${IMP}`; c.fillText('LAIKA CINEMA', L, 104);
+  c.font = sf(500, 28); c.textAlign = 'right'; c.fillText(dstr(d.date), R, 100); c.textAlign = 'left';
+  hr(c, 128, .9);
+  let y = titleBlock(c, d.film, L, 160, IW, C.fg, SUB, 100) + 26;
+  const mid = 44 + 26 + 14;               // 사진 아래 FRAME 줄 + 선
+  const avail = CH - 120 - 40 - y - mid;  // 사진 + 글
+  const sb = fitBox(im, IW, avail - words(c, d, L, 0, IW, C.fg, SUB, true));
+  const k = bestK(c, d, IW, avail - sb.h), th = words(c, d, L, 0, IW, C.fg, SUB, true, k);
+  y += Math.max(0, avail - sb.h - th) / 2;
+  still(c, im, L + (IW - sb.w) / 2, y, sb.w, sb.h, 10); y += sb.h + 44;
+  tri(c, L, y - 12, 22, C.acc);
+  c.font = sf(500, 24); c.fillStyle = SUB; c.fillText('FRAME 12A', L + 32, y);
+  c.textAlign = 'right'; c.fillText(noStr(d.no), R, y); c.textAlign = 'left';
+  y += 26; hr(c, y);
+  words(c, d, L, y + 14, IW, C.fg, SUB, false, k);
+  hr(c, CH - 120, .9);
+  c.font = `34px ${IMP}`; c.fillStyle = C.fg; c.fillText('SPUTNIK', L, CH - 72);
+  c.font = sf(500, 24); c.fillStyle = SUB; c.textAlign = 'right'; c.fillText('연희동 라이카시네마', R, CH - 74); c.textAlign = 'left';
+  return blob(o);
+}
+
+/* ── E 필름 리더: 카운트다운 칸 → 장면 위 제목 → 글 칸. 남는 높이는 리더와 글 칸이 나눠 받는다 */
+async function cardE(d) {
+  const [o, c] = canvas(); filmFrame(c, 12); const im = await stillOf(d);
+  const g = 24, x = L + 34, w = IW - 68, pad = 76, top = 40, bot = CH - 130;
+  const base = 330, avail = bot - top - base - g * 2;   // 사진 + 글 칸
+  const sb = fitBox(im, IW, avail - words(c, d, x, 0, w, C.ink, DSUB, true) - pad);
+  const k = bestK(c, d, w, avail - sb.h - pad), th = words(c, d, x, 0, w, C.ink, DSUB, true, k);
+  const extra = Math.max(0, avail - sb.h - th - pad);
+  const h1 = base + Math.min(extra / 2, 220), wh = th + pad + (extra - (h1 - base));
+  let y = top;
+  // 리더
+  c.save(); rr(c, L, y, IW, h1, 12); c.clip();
+  c.fillStyle = '#7d7d7d'; c.fillRect(L, y, IW, h1);
+  const cx = L + IW / 2, cy = y + h1 / 2, rad = Math.min(h1 / 2 - 26, 230);
+  c.fillStyle = 'rgba(23,23,23,.45)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + 2.2); c.closePath(); c.fill();
+  c.fillStyle = '#262626'; c.fillRect(L, cy - 2, IW, 4); c.fillRect(cx - 2, y, 4, h1);
+  c.strokeStyle = '#262626'; c.lineWidth = 6; c.beginPath(); c.arc(cx, cy, rad, 0, 7); c.stroke();
+  c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, rad - 34, 0, 7); c.stroke();
+  // 가운데 숫자 = 이번 참여까지 모은 스탬프 수 (적립 전에는 비워 둔다)
+  if (d.stamps) { const ns = Math.round(rad * 1.6); c.font = `${ns}px ${IMP}`; c.fillStyle = C.fg; c.textAlign = 'center'; c.fillText(String(d.stamps), cx, cy + ns * .36); }
+  c.font = `28px ${IMP}`; c.fillStyle = '#262626'; c.textAlign = 'left'; c.fillText('SIGNAL START', L + 26, y + 46);
+  if (d.stamps) c.fillText(`STAMP ${d.stamps}/10`, L + 26, y + h1 - 26);
+  c.textAlign = 'right'; c.fillText(noStr(d.no), L + IW - 26, y + 46); c.textAlign = 'left';
+  c.restore(); y += h1 + g;
+  // 장면 + 제목
+  const sx = L + (IW - sb.w) / 2;
+  still(c, im, sx, y, sb.w, sb.h, 12);
+  const gh = Math.min(300, sb.h);
+  c.save(); rr(c, sx, y, sb.w, sb.h, 12); c.clip();
+  const gr = c.createLinearGradient(0, y + sb.h - gh, 0, y + sb.h); gr.addColorStop(0, 'rgba(10,10,10,0)'); gr.addColorStop(1, 'rgba(10,10,10,.78)');
+  c.fillStyle = gr; c.fillRect(sx, y + sb.h - gh, sb.w, gh); c.restore();
+  c.save();
+  const tx = sx + 34, tw = sb.w - 68, ot = title(d.film);
+  const ts = fit(c, d.film.ko, sf(600, '{s}'), 92, tw, 48);
+  c.font = sf(600, ts); c.fillStyle = C.fg; c.fillText(d.film.ko, tx - 3, y + sb.h - (ot ? 84 : 40));
+  if (ot) { c.font = sf(500, fit(c, ot, sf(500, '{s}'), 30, tw, 18)); c.fillStyle = SUB; c.fillText(ot, tx, y + sb.h - 36); }
+  c.restore();
+  y += sb.h + g;
+  // 글 칸
+  c.fillStyle = C.fg; rr(c, L, y, IW, wh, 12); c.fill();
+  words(c, d, x, y + (wh - th) / 2 - 6, w, C.ink, DSUB, false, k);
+  // 바닥 (필름 위 글씨)
+  c.font = `34px ${IMP}`; c.fillStyle = C.fg; c.fillText('LAIKA CINEMA', L, CH - 50);
+  c.font = sf(500, 24); c.fillStyle = SUB; c.textAlign = 'right'; c.fillText(`${dstr(d.date)} · 연희동 라이카시네마`, R, CH - 52); c.textAlign = 'left';
+  return blob(o);
+}
+
+/* ── F 영사 화면: 스크린에 장면과 자막, 아래로 영사기 빛. 남는 높이는 빛 줄기가 받는다 */
+async function cardF(d) {
+  const [o, c] = canvas(); const im = await stillOf(d);
+  c.fillStyle = '#0e0e0e'; c.fillRect(0, 0, CW, CH);
+  const SL = 70, SR = CW - 70, SW = SR - SL;
+  c.font = `40px ${IMP}`; c.fillStyle = C.fg; c.fillText('LAIKA CINEMA', SL, 96);
+  c.font = sf(500, 26); c.textAlign = 'right'; c.fillStyle = SUB; c.fillText(dstr(d.date), SR, 94); c.textAlign = 'left';
+  let y = titleBlock(c, d.film, SL, 132, SW, C.fg, SUB, 96) + 30;
+  const sb = fitBox(im, SW, 720), sx = SL + (SW - sb.w) / 2;
+  const ST = y, SB = y + sb.h;
+  // 아래 고정 부분: 필름 띠, 키워드, 바닥
+  c.font = sf(600, 54); const kws = wrapText(c, d.keyword, SW - 230).slice(0, 2);
+  const kwH = 40 + (kws.length - 1) * 66 + 20;
+  const fy = CH - 110 - 56 - kwH - 124 - 40;
+  const px = CW / 2, py = fy - 76;
+  // 영사기 빛
+  const gr = c.createLinearGradient(0, py, 0, SB); gr.addColorStop(0, 'rgba(242,242,242,.5)'); gr.addColorStop(1, 'rgba(242,242,242,.14)');
+  c.fillStyle = gr; c.beginPath(); c.moveTo(px - 18, py); c.lineTo(px + 18, py); c.lineTo(sx + sb.w - 30, SB); c.lineTo(sx + 30, SB); c.closePath(); c.fill();
+  // 스크린 + 자막
+  still(c, im, sx, ST, sb.w, sb.h, 4);
+  const ss = sb.h < 420 ? 36 : 42, sl = Math.round(ss * 1.4);
+  c.font = sf(500, ss);
+  const ls = wrapText(c, d.line.text, sb.w - 120).slice(0, 3);
+  let yy = SB - 40 - (ls.length - 1) * sl;
+  c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = 'rgba(10,10,10,.9)';
+  for (const t of ls) { c.strokeText(t, sx + sb.w / 2, yy); c.fillStyle = C.fg; c.fillText(t, sx + sb.w / 2, yy); yy += sl; }
+  c.textAlign = 'left';
+  c.fillStyle = '#2b2b2b'; c.fillRect(sx, SB + 8, sb.w, 4);
+  // 영사기 창
+  c.fillStyle = '#262626'; rr(c, px - 70, py - 6, 140, 46, 8); c.fill();
+  c.fillStyle = C.fg; c.beginPath(); c.arc(px, py + 16, 16, 0, 7); c.fill();
+  // 가로 필름 띠
+  c.fillStyle = '#000'; c.fillRect(0, fy, CW, 124);
+  c.fillStyle = 'rgba(242,242,242,.9)';
+  for (let x = 10; x < CW; x += 54) { rr(c, x, fy + 10, 34, 24, 5); c.fill(); rr(c, x + 24, fy + 90, 34, 24, 5); c.fill(); }
+  c.font = '600 22px Pretendard'; c.fillStyle = SUB;
+  c.fillText('LAIKA CINEMA   SPUTNIK 400', 60, fy + 70); tri(c, CW / 2 - 10, fy + 62, 18, C.acc);
+  c.fillText('12A', CW / 2 + 16, fy + 70); c.textAlign = 'right'; c.fillText(noStr(d.no), CW - 60, fy + 70); c.textAlign = 'left';
+  // 키워드
+  y = fy + 124 + 56;
+  c.font = sf(500, 24); c.fillStyle = SUB; c.fillText('MY KEYWORD', SL, y + 30);
+  c.font = sf(600, 54); c.fillStyle = C.acc;
+  kws.forEach((t, i) => c.fillText(t, SL + 230, y + 40 + i * 66));
+  c.fillStyle = 'rgba(242,242,242,.9)'; c.fillRect(SL, CH - 110, SW, 2);
+  c.font = `32px ${IMP}`; c.fillStyle = C.fg; c.fillText('SPUTNIK', SL, CH - 62);
+  c.font = sf(500, 24); c.fillStyle = SUB; c.textAlign = 'right'; c.fillText('연희동 라이카시네마', SR, CH - 64); c.textAlign = 'left';
+  return blob(o);
+}
+const DESIGNS = [
+  { id: 'A', name: '세로 필름', draw: cardA },
+  { id: 'D', name: '35mm 한 컷', draw: cardD },
+  { id: 'E', name: '필름 리더', draw: cardE },
+  { id: 'F', name: '영사 화면', draw: cardF },
+];
+
+async function drawTicket({ code, date, total }) {
+  await fontsReady();
+  const o = document.createElement('canvas'); o.width = CW; o.height = CH;
+  const c = o.getContext('2d');
+  filmFrame(c, 1);
+  c.fillStyle = C.fg; c.font = `44px ${IMP}`; c.fillText('LAIKA CINEMA', L, 104);
+  c.font = '600 28px Pretendard'; c.textAlign = 'right'; c.fillText(dstr(date), R, 100); c.textAlign = 'left';
+  hr(c, 128, .9);
+  const s = fit(c, 'FREE TICKET', `{s}px ${IMP}`, 220, IW, 100);
+  c.font = `${s}px ${IMP}`; c.fillStyle = C.acc; c.fillText('FREE TICKET', L - 6, 170 + s);
+  let y = 170 + s + 80;
+  c.font = '600 56px Pretendard'; c.fillStyle = C.fg; c.fillText('무료 관람권 1매', L, y);
+  y += 70; c.font = '500 32px Pretendard'; c.fillStyle = 'rgba(242,242,242,.7)';
+  c.fillText('스푸트니크 10회 참여를 고마워요.', L, y);
+  y += 80; hr(c, y);
+  // 스탬프 10칸
+  y += 60;
+  const g = 22, d = (IW - g * 4) / 5;
+  for (let i = 0; i < 10; i++) {
+    const cx = L + (i % 5) * (d + g) + d / 2, cy = y + Math.floor(i / 5) * (d + g) + d / 2;
+    c.fillStyle = i === 9 ? C.acc : C.fg; c.beginPath(); c.arc(cx, cy, d / 2, 0, 7); c.fill();
+    c.fillStyle = C.bg; c.font = `${Math.round(d * .42)}px ${IMP}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), cx, cy + 2);
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  }
+  y += 2 * d + g + 70; hr(c, y);
+  y += 70;
+  c.font = '600 26px Pretendard'; c.fillStyle = 'rgba(242,242,242,.6)'; c.fillText('TICKET CODE', L, y);
+  c.font = `64px ${IMP}`; c.fillStyle = C.fg; c.fillText(code, L + 230, y + 10);
+  y += 70; c.font = '500 26px Pretendard'; c.fillStyle = 'rgba(242,242,242,.6)';
+  c.fillText('매표소에 보여 주시면 원하는 영화 1편으로 바꿔 드려요.', L, y + 40);
+  hr(c, CH - 120, .9);
+  c.font = `34px ${IMP}`; c.fillStyle = C.fg; c.fillText('SPUTNIK', L, CH - 72);
+  c.font = '600 24px Pretendard'; c.fillStyle = 'rgba(242,242,242,.6)'; c.textAlign = 'right';
+  c.fillText(`STAMP ${total} · 연희동 라이카시네마`, R, CH - 74); c.textAlign = 'left';
+  return new Promise(r => o.toBlob(r, 'image/png'));
+}
+
+$('designs').addEventListener('click', e => {
+  const b = e.target.closest('.design'); if (!b) return;
+  const i = +b.dataset.i; S.card = S.blobs[i]; S.design = DESIGNS[i].id;
+  for (const x of $('designs').querySelectorAll('.design')) x.classList.toggle('on', x === b);
+  $('dGo').disabled = false;
+  $('cardImg').src = S.urls[i];
+  $('rNote').textContent = (S.design === 'E' ? '스탬프를 적립하면 가운데 숫자에 모은 스탬프 수가 찍혀요. ' : '') + (downloads ? '기록지 저장을 누르면 4×6 사진 크기 이미지로 저장돼요. 저장한 이미지를 AirPrint로 SELPHY 프린터에 보내면 출력돼요.' : '');
+});
+$('dGo').onclick = () => { if (S.card) go('sResult'); };
+
+/* ── 저장 */
+async function save(blob, name) {
+  if (!downloads || !blob) return;
+  try { await downloads.save({ filename: name, data: blob }); }
+  catch (e) { console.warn(e); }
+}
+$('rSave').onclick = () => save(S.card, `sputnik-${String(S.no || 0).padStart(4, '0')}-${S.design || 'A'}.png`);
+
+/* ── 5 스탬프 */
+$('rNext').onclick = () => {
+  S.phone = ''; showPhone();
+  $('stInput').hidden = false; $('stBoard').hidden = true; $('stRowIn').hidden = false; $('stRowDone').hidden = true;
+  $('stErr').hidden = true; $('stH').innerHTML = '스탬프를 찍어주세요';
+  $('stHint').hidden = false;
+  if (!db || !uid) { $('stErr').textContent = '로그인해야 스탬프를 저장할 수 있어요.'; $('stErr').hidden = false; }
+  go('sStamp');
+};
+const KEYS = ['1','2','3','4','5','6','7','8','9','지우기','0','전체 지우기'];
+$('keys').innerHTML = KEYS.map(k => `<button class="${k.length > 1 ? 'fn' : ''}" data-k="${k}">${k}</button>`).join('');
+$('keys').addEventListener('click', e => {
+  const k = e.target.closest('button')?.dataset.k; if (!k) return;
+  if (k === '지우기') S.phone = S.phone.slice(0, -1);
+  else if (k === '전체 지우기') S.phone = '';
+  else if (S.phone.length < 11) S.phone += k;
+  showPhone();
+});
+function showPhone() {
+  const p = S.phone.padEnd(11, '_');
+  const f = `${p.slice(0, 3)}-${p.slice(3, 7)}-${p.slice(7)}`;
+  $('phone').innerHTML = esc(f).replace(/_+/g, m => `<span>${m}</span>`);
+  $('stOk').disabled = !(/^01\d{8,9}$/.test(S.phone)) || !db || !uid;
+}
+$('stSkip').onclick = reset;
+$('stEnd').onclick = reset;
+async function hash(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`laika-signal:${uid}:${s}`));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+let ticket = null;
+$('stOk').onclick = async () => {
+  $('stOk').disabled = true; $('stErr').hidden = true;
+  try {
+    const ref = db.doc(`data/users/${uid}/s${await hash(S.phone)}`);
+    const snap = await ref.get();
+    const old = snap.exists ? snap.data() : {};
+    let count = (old.count || 0) + 1, total = (old.total || 0) + 1, tickets = old.tickets || 0, code = '';
+    const free = count >= 10;
+    if (free) {
+      code = Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('') + '-' + pad2(now().getDate()) + pad2(now().getMonth() + 1);
+      tickets++;
+    }
+    await ref.set({ count: free ? 0 : count, total, tickets, last: Date.now(), ...(free ? { lastCode: code } : {}) });
+    S.phone = '';
+    $('stamps').innerHTML = Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1, on = n <= count;
+      return `<i class="${on ? 'on' : ''}${n === count ? ' now' : ''}${n === 10 && !on ? ' free' : ''}">${n === 10 && !on ? 'FREE' : n}</i>`;
+    }).join('');
+    $('stFrac').textContent = `${free ? 10 : count} / 10`;
+    $('stInput').hidden = true; $('stBoard').hidden = false; $('stRowIn').hidden = true; $('stRowDone').hidden = false;
+    $('stHint').hidden = true;
+    if (S.data) {
+      S.data.stamps = free ? 10 : count;
+      if (S.design === 'E') S.card = await cardE(S.data);
+    }
+    $('stSaveCard').hidden = !downloads || !S.card;
+    if (free) {
+      $('stH').innerHTML = '<em>무료 관람권</em>이 나왔어요';
+      $('stCount').textContent = '스탬프 10개를 모두 모았어요';
+      ticket = await drawTicket({ code, date: now(), total });
+      $('ticketImg').src = URL.createObjectURL(ticket);
+      $('ticketWrap').hidden = false; $('stSaveTicket').hidden = !downloads;
+    } else {
+      $('stH').innerHTML = `스탬프 <em>${count}개</em>를 모았어요`;
+      $('stCount').textContent = `무료 관람권까지 ${10 - count}번 남았어요`;
+      $('ticketWrap').hidden = true; $('stSaveTicket').hidden = true;
+    }
+  } catch (e) {
+    console.warn(e);
+    $('stErr').textContent = '스탬프를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; $('stErr').hidden = false;
+    $('stOk').disabled = false;
+  }
+};
+$('stSaveTicket').onclick = () => save(ticket, 'laika-free-ticket.png');
+$('stSaveCard').onclick = () => save(S.card, `sputnik-${String(S.no || 0).padStart(4, '0')}-${S.design || 'A'}.png`);
+
+/* ── 관리: 상영작 추가 · 편집 · 숨기기 */
+let editId = null;
+function lineRow(i, l = {}) {
+  const has = !!safeUrl(l.still);
+  return `<div class="ln" data-still="${esc(l.still || '')}"><select data-f="emo">${EMO.map((e, j) => `<option ${(l.emotion ? l.emotion === e : j === i % 6) ? 'selected' : ''}>${e}</option>`).join('')}</select><input data-f="text" placeholder="스포일러 없는 대사 한 줄" value="${esc(l.text || '')}"><span class="note" style="grid-column:1/-1">${has ? '스틸컷 있음 · 새로 고르면 바뀌어요' : '스틸컷 없음'}${l.check ? ' · <b style="color:var(--accent)">대사 확인 필요</b>' : ''}</span><input type="file" data-f="file" accept="image/*"></div>`;
+}
+function fillForm(f) {
+  editId = f ? f.id : null;
+  $('adTitle').textContent = f ? '상영작 편집' : '상영작 추가';
+  $('adCancel').hidden = !f;
+  $('adKo').value = f?.ko || ''; $('adOrig').value = f ? title(f) : '';
+  $('adPoster').value = ''; $('adPosterNote').textContent = safeUrl(f?.poster) ? '포스터 있음 · 새로 고르면 바뀌어요' : '포스터 없음 · 없으면 첫 스틸컷을 써요';
+  const ls = f?.lines || [];
+  $('adLines').innerHTML = Array.from({ length: Math.max(6, ls.length + 1) }, (_, i) => lineRow(i, ls[i])).join('');
+}
+fillForm(null);
+$('adCancel').onclick = () => fillForm(null);
+function renderAdmin() {
+  $('adList').innerHTML = S.films.map(f => `<div class="item"><div><b style="font:600 24px/1 Pretendard,sans-serif">${esc(f.ko)}</b> <span style="color:var(--sub)">${esc(title(f))} · 대사 ${(f.lines || []).length}줄${(f.lines || []).some(l => l.check) ? ' · 확인 필요' : ''}${f.active === false ? ' · 숨김' : ''}</span></div><div style="display:flex;gap:8px"><button class="mini" data-edit="${esc(f.id)}">편집</button><button class="mini" data-id="${esc(f.id)}">${f.active === false ? '다시 보이기' : '숨기기'}</button></div></div>`).join('') || '<p class="note">아직 상영작이 없어요.</p>';
+}
+$('adList').addEventListener('click', async e => {
+  const bt = e.target.closest('button'); if (!bt || !db) return;
+  if (bt.dataset.edit) { const f = S.films.find(x => x.id === bt.dataset.edit); if (f) { fillForm(f); $('adForm').scrollIntoView({ behavior: 'smooth' }); } return; }
+  const f = S.films.find(x => x.id === bt.dataset.id); if (!f) return;
+  try { await db.doc(`films/${f.id}`).update({ active: f.active === false }); } catch (err) { console.warn(err); }
+});
+$('adForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('adErr').hidden = true;
+  const ko = $('adKo').value.trim(), orig = $('adOrig').value.trim();
+  try {
+    if (!db) throw new Error('편집 권한이 있어야 저장할 수 있어요.');
+    $('adSave').disabled = true; $('adSave').textContent = '저장하는 중…';
+    const lines = [];
+    for (const r of $('adLines').querySelectorAll('.ln')) {
+      const text = r.querySelector('[data-f=text]').value.trim(); if (!text) continue;
+      const file = r.querySelector('[data-f=file]').files[0];
+      let st = r.dataset.still || '';
+      if (file) { if (!assets) throw new Error('스틸컷을 올리려면 편집 권한이 필요해요.'); st = (await assets.upload(file)).url; }
+      lines.push({ emotion: r.querySelector('[data-f=emo]').value, text, still: st });
+    }
+    const old = editId ? S.films.find(x => x.id === editId) : null;
+    let poster = safeUrl(old?.poster) || '';
+    const pf = $('adPoster').files[0];
+    if (pf) { if (!assets) throw new Error('포스터를 올리려면 편집 권한이 필요해요.'); poster = (await assets.upload(pf)).url; }
+    const id = editId || 'f' + Date.now().toString(36);
+    await db.doc(`films/${id}`).set({ ko, orig, lines, poster, active: old ? old.active !== false : true, order: old?.order || Date.now() });
+    fillForm(null);
+  } catch (err) {
+    $('adErr').textContent = err?.message || '저장하지 못했어요.'; $('adErr').hidden = false;
+  } finally { $('adSave').disabled = false; $('adSave').textContent = '저장하기'; }
+});
+function route() {
+  if (location.hash === '#admin' && canEdit) { renderAdmin(); go('sAdmin'); }
+  else if (!$('sAdmin').hidden) go('sSelect');
+}
+addEventListener('hashchange', route);
+
+/* ── 시작: 기능 연결 */
+go('sSelect');
+$('filmsEmpty').hidden = false; $('films').hidden = true;
+const loadT = setTimeout(() => { if (!S.films.length) $('filmsMsg').textContent = '상영작을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }, 10000);
+(async () => {
+  const cl = window.claude;
+  if (!cl?.use) { $('filmsMsg').textContent = 'claude.ai 에서 열어야 동작해요.'; return; }
+  const [d, sm, dl, us, as] = await Promise.all(['db', 'sample', 'downloads', 'user', 'assets'].map(n => cl.use(n).catch(() => null)));
+  db = d; sample = sm; downloads = dl; assets = as;
+  if (us) { try { uid = await us.id(); canEdit = !!(await us.canEdit()); } catch (e) {} }
+  if (!db) { clearTimeout(loadT); $('filmsMsg').textContent = '로그인한 상태로 열어야 상영작을 볼 수 있어요.'; return; }
+  db.collection('films').onSnapshot(q => {
+    clearTimeout(loadT);
+    S.films = q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+    if (!S.films.length) $('filmsMsg').textContent = '아직 등록된 상영작이 없어요.';
+    renderFilms(); if (!$('sAdmin').hidden) renderAdmin();
+  }, err => { console.warn(err); $('filmsMsg').textContent = '상영작을 불러오지 못했어요.'; });
+  route();
+})();
+}
+</script>
+</body>
+</html>

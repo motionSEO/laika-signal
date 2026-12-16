@@ -89,6 +89,15 @@ python -m kiosk.card
 - 기록지 디자인: `kiosk/card.py` (4×6 인치, 300dpi = 1200×1800)
 - 작성 화면: `kiosk/pen.html`
 
+## 스푸트니크 아이패드 키오스크 (GitHub Pages)
+주소: https://motionseo.github.io/laika-signal/sputnik/
+- 6세대 아이패드 **가로 화면** 기준. Safari로 열고 공유 → '홈 화면에 추가'를 하면 주소창 없이 전체 화면으로 열린다.
+- 처음 AI를 쓸 때 Gemini API 키를 한 번 물어본다. 키는 그 아이패드 브라우저에만 저장된다. 다시 넣으려면 주소 끝에 `#key` 를 붙여 연다.
+- 상영작 · 대사 · 포스터: `sputnik/films.json`, 이미지는 `sputnik/stills/`
+- 기록지 저장을 누르면 아이패드 공유 시트가 열린다 → '프린트'로 AirPrint(SELPHY CP1300) 출력, 또는 '이미지 저장'.
+- 기록지 번호와 스탬프는 그 아이패드의 브라우저 저장소에만 쌓인다 (방문 기록을 지우면 사라짐).
+- `sputnik/standalone.js` 가 claude.ai 버전의 데이터 · AI · 저장 기능을 대신한다.
+
 ## 3D 웹 프로토타입 (발표 · 시연용)
 `server.py` 를 실행하고 http://localhost:8000 을 열면 기존 3D 송신기 프로토타입이 열린다.
 - 송신기 클릭 / Space: 카메라로 카드 인식 후 송신 · C: 카메라 · T: 직접 입력 · Esc: 기록지 치우기

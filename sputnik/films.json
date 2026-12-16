@@ -1,0 +1,89 @@
+[
+  {
+    "id": "lookback",
+    "active": true,
+    "ko": "룩백",
+    "lines": [
+      {
+        "emotion": "위로",
+        "still": "stills/comfort.jpg",
+        "text": "내 세계에 와줘서 고마워"
+      },
+      {
+        "emotion": "쉼",
+        "still": "stills/rest.jpg",
+        "text": "후지노, 날 방에서 꺼내줘서 고마워."
+      },
+      {
+        "emotion": "설렘",
+        "still": "stills/flutter.jpg",
+        "text": "내 만화가 애니메이션이 됐으면 좋겠어."
+      },
+      {
+        "emotion": "용기",
+        "still": "stills/courage.jpg",
+        "text": "혼자 일어서고 싶어... 너한테 의지하지 않고."
+      },
+      {
+        "emotion": "그리움",
+        "still": "stills/longing.jpg",
+        "text": "후지노는 그림을 왜 그려?"
+      },
+      {
+        "emotion": "영감",
+        "still": "stills/inspiration.jpg",
+        "text": "그럼 후지노는 왜 만화를 그리는 거야?"
+      }
+    ],
+    "order": 1,
+    "orig": "ルックバック",
+    "poster": "stills/poster-lookback.webp"
+  },
+  {
+    "id": "anatomy",
+    "active": true,
+    "ko": "추락의 해부",
+    "lines": [
+      {
+        "check": true,
+        "emotion": "용기",
+        "still": "stills/anatomy-courage.jpg",
+        "text": "판단할 근거가 부족한데 그 부족함을 견딜 수 없을 때, 우리가 할 수 있는 건 결정하는 것뿐이야."
+      }
+    ],
+    "order": 2,
+    "orig": "Anatomie d'une chute",
+    "poster": "stills/poster-anatomy.png"
+  },
+  {
+    "id": "pastlives",
+    "active": true,
+    "ko": "패스트 라이브즈",
+    "lines": [
+      {
+        "check": true,
+        "emotion": "그리움",
+        "still": "stills/pastlives-longing.jpg",
+        "text": "한국말에 인연이라는 말이 있어. 섭리, 또는 운명이라는 뜻이야."
+      },
+      {
+        "check": true,
+        "emotion": "용기",
+        "still": "stills/pastlives-courage.jpg",
+        "text": "뭔가를 두고 떠나면, 얻는 것도 있어."
+      }
+    ],
+    "order": 3,
+    "orig": "Past Lives",
+    "poster": "stills/poster-pastlives.webp"
+  },
+  {
+    "id": "thedrama",
+    "active": true,
+    "ko": "더 드라마",
+    "lines": [],
+    "order": 4,
+    "orig": "The Drama",
+    "poster": "stills/poster-thedrama.webp"
+  }
+]
