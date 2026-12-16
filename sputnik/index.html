@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=19"></script>
+<script src="standalone.js?v=20"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -170,6 +170,24 @@ h1 em{font-style:normal;color:var(--accent)}
 .rotate svg{width:96px;height:96px}
 .rotate b{font:600 30px/1.3 Pretendard,sans-serif}.rotate span{color:var(--sub);font-size:18px}
 @media (orientation:portrait){body:not(.adm) .rotate{display:flex}}
+/* 표지 — 포스터 스트립형 */
+#sCover{background:var(--bg);z-index:2;cursor:pointer}
+#sCover .txt{position:relative;z-index:1;width:440px;height:100%;display:flex;flex-direction:column;padding:30px 0 30px 12px}
+#sCover .logo{height:30px;width:auto;align-self:flex-start;display:block}
+#sCover h1{font-size:84px;font-weight:600;line-height:1;margin-top:auto;letter-spacing:.01em}
+#sCover .tag{font-size:26px;font-weight:500;line-height:1.45;margin-top:22px}
+#sCover .tag b{color:var(--accent);font-weight:500}
+#sCover .desc{font-size:17px;color:var(--sub);line-height:1.6;margin-top:16px}
+#sCover .go{margin-top:40px;display:flex;align-items:center;justify-content:space-between;height:68px;padding:0 28px;border-radius:6px;background:var(--accent);color:var(--ink);font-size:23px;font-weight:600;width:100%}
+#sCover .strips{position:absolute;left:50%;top:-180px;width:560px;height:1150px;transform:rotate(-9deg);display:flex;gap:26px;pointer-events:none}
+#sCover .strip{width:250px;height:100%;background:#050506;position:relative;overflow:hidden}
+#sCover .strip::before,#sCover .strip::after{content:'';position:absolute;z-index:1;top:0;bottom:0;width:14px;background:repeating-linear-gradient(#050506 0 10px,#d8d8d4 10px 22px,#050506 22px 30px)}
+#sCover .strip::before{left:10px}#sCover .strip::after{right:10px}
+#sCover .reel{display:flex;flex-direction:column;gap:14px;padding:0 34px;animation:reel 70s linear infinite}
+#sCover .strip:nth-child(2) .reel{animation-duration:90s;animation-delay:-30s}
+#sCover .reel img{width:100%;display:block;background:#15181d}
+@keyframes reel{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+@media (prefers-reduced-motion:reduce){#sCover .reel{animation:none}}
 </style>
 </head>
 <body>
@@ -178,6 +196,18 @@ h1 em{font-style:normal;color:var(--accent)}
 <!-- 1 영화 선택 -->
 <canvas id="orbit" aria-hidden="true"></canvas>
 <div class="rotate" id="rotate"><svg viewBox="0 0 96 96" fill="none" stroke="#FF6A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="28" width="68" height="44" rx="6"/><path d="M30 16a26 26 0 0 1 36 0M66 16l1-8M66 16l-8 1"/></svg><b>아이패드를 가로로 돌려주세요</b><span>라이카 로그는 가로 화면에서 이용할 수 있어요.</span></div>
+
+<!-- 0 표지 -->
+<section class="screen" id="sCover" hidden aria-label="라이카 로그 시작 화면">
+  <div class="txt">
+    <img class="logo" src="laika_logo_white.png" alt="라이카시네마">
+    <h1>LAIKA LOG</h1>
+    <p class="tag"><b>상영 전 5분,</b><br>라이카에게 신호를 보내세요</p>
+    <p class="desc">영화에서 느끼고 싶은 감정을 한 단어로 적으면,<br>영화 속 한 줄이 기록지로 답장해요.</p>
+    <button class="go" id="cvGo" type="button">시작하기<span aria-hidden="true">→</span></button>
+  </div>
+  <div class="strips" aria-hidden="true"><div class="strip"><div class="reel" id="reel1"></div></div><div class="strip"><div class="reel" id="reel2"></div></div></div>
+</section>
 
 <section class="screen" id="sSelect">
   <div class="top"><span>STEP 01 / 06</span></div>
@@ -424,9 +454,9 @@ const now = () => new Date();
 const dstr = d => `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
 
 /* ── 화면 전환 + 쉬면 처음으로 */
-const SCREENS = ['sSelect','sWrite','sBusy','sDesign','sResult','sStamp','sAdmin'];
+const SCREENS = ['sCover','sSelect','sWrite','sBusy','sDesign','sResult','sStamp','sAdmin'];
 let idle = 0;
-const STEP = { sSelect: 0, sWrite: 1, sBusy: 2, sDesign: 3, sResult: 4, sStamp: 5 };
+const STEP = { sCover: 0, sSelect: 0, sWrite: 1, sBusy: 2, sDesign: 3, sResult: 4, sStamp: 5 };
 // 화면 전환: 지금 화면을 살짝 물러나게 한 뒤, 다음 화면의 제목 · 카드 · 버튼을 차례로 올린다
 async function swapTo(id) {
   const cur = SCREENS.map($).find(el => !el.hidden);
@@ -443,7 +473,7 @@ function go(id) {
   document.body.classList.toggle('adm', id === 'sAdmin');
   if (id in STEP) orbitTo(STEP[id]);
   clearTimeout(idle); hideBack();
-  if (id !== 'sSelect' && id !== 'sAdmin') idle = setTimeout(reset, idleMs());
+  if (id !== 'sCover' && id !== 'sAdmin') idle = setTimeout(reset, idleMs());
   if (id === 'sBusy') requestAnimationFrame(alignScope);
 }
 // 레이더 중심을 배경 행성(화면 정중앙)에 맞춘다
@@ -470,9 +500,9 @@ function armBack() {
     tick(); $('autoBack').hidden = false; warnI = setInterval(tick, 250);
   }, 5000);   // 남은 10초부터 10, 9, 8 … 1
 }
-function poke() { if (!$('sSelect').hidden || !$('sAdmin').hidden) return; clearTimeout(idle); idle = setTimeout(reset, idleMs()); armBack(); }
+function poke() { if (!$('sCover').hidden || !$('sAdmin').hidden) return; clearTimeout(idle); idle = setTimeout(reset, idleMs()); armBack(); }
 addEventListener('pointerdown', poke);
-function reset() { S.film = null; S.sel = null; renderFilms(); S.keyword = ''; S.phone = ''; clearInk(); $('typed').value = ''; go('sSelect'); }
+function reset() { S.film = null; S.sel = null; renderFilms(); S.keyword = ''; S.phone = ''; clearInk(); $('typed').value = ''; go('sCover'); }
 
 /* ── 1 영화 선택 */
 const title = f => String(f?.orig || f?.en || '');
@@ -1266,12 +1296,21 @@ $('adForm').addEventListener('submit', async e => {
 });
 function route() {
   if (location.hash === '#admin' && canEdit) { renderAdmin(); go('sAdmin'); }
-  else if (!$('sAdmin').hidden) go('sSelect');
+  else if (!$('sAdmin').hidden) go('sCover');
 }
 addEventListener('hashchange', route);
 
 /* ── 시작: 기능 연결 */
-go('sSelect');
+function renderCover() {
+  const ps = S.films.filter(f => f.active !== false).map(f => safeUrl(f.poster)).filter(Boolean);
+  if (!ps.length) { $('reel1').innerHTML = $('reel2').innerHTML = ''; return; }
+  let a = ps.slice(); while (a.length < 6) a = a.concat(ps);
+  const b = a.slice(Math.ceil(a.length / 2)).concat(a.slice(0, Math.ceil(a.length / 2)));
+  const imgs = l => l.concat(l).map(u => `<img src="${esc(u)}" alt="" loading="eager">`).join('');
+  $('reel1').innerHTML = imgs(a); $('reel2').innerHTML = imgs(b);
+}
+$('sCover').addEventListener('click', () => go('sSelect'));
+go('sCover');
 $('filmsEmpty').hidden = false; $('films').hidden = true;
 const loadT = setTimeout(() => { if (!S.films.length) $('filmsMsg').textContent = '상영작을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }, 10000);
 (async () => {
@@ -1285,7 +1324,7 @@ const loadT = setTimeout(() => { if (!S.films.length) $('filmsMsg').textContent 
     clearTimeout(loadT);
     S.films = q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
     if (!S.films.length) $('filmsMsg').textContent = '아직 등록된 상영작이 없어요.';
-    renderFilms(); if (!$('sAdmin').hidden) renderAdmin();
+    renderFilms(); renderCover(); if (!$('sAdmin').hidden) renderAdmin();
   }, err => { console.warn(err); $('filmsMsg').textContent = '상영작을 불러오지 못했어요.'; });
   route();
 })();
