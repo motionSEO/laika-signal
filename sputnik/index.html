@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="라이카 로그">
+<meta name="apple-mobile-web-app-title" content="라이카 패스">
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
-<title>라이카 로그</title>
-<script src="standalone.js?v=23"></script>
+<title>라이카 패스</title>
+<script src="standalone.js?v=24"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -204,13 +204,13 @@ h1 em{font-style:normal;color:var(--accent)}
 
 <!-- 1 영화 선택 -->
 <canvas id="orbit" aria-hidden="true"></canvas>
-<div class="rotate" id="rotate"><svg viewBox="0 0 96 96" fill="none" stroke="#FF6A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="28" width="68" height="44" rx="6"/><path d="M30 16a26 26 0 0 1 36 0M66 16l1-8M66 16l-8 1"/></svg><b>아이패드를 가로로 돌려주세요</b><span>라이카 로그는 가로 화면에서 이용할 수 있어요.</span></div>
+<div class="rotate" id="rotate"><svg viewBox="0 0 96 96" fill="none" stroke="#FF6A1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="28" width="68" height="44" rx="6"/><path d="M30 16a26 26 0 0 1 36 0M66 16l1-8M66 16l-8 1"/></svg><b>아이패드를 가로로 돌려주세요</b><span>라이카 패스는 가로 화면에서 이용할 수 있어요.</span></div>
 
 <!-- 0 표지 -->
-<section class="screen" id="sCover" hidden aria-label="라이카 로그 시작 화면">
+<section class="screen" id="sCover" hidden aria-label="라이카 패스 시작 화면">
   <div class="txt">
     <img class="logo" src="laika_logo_white.png" alt="라이카시네마">
-    <h1>LAIKA LOG</h1>
+    <h1>LAIKA PASS</h1>
     <p class="tag"><b>상영 전 5분,</b><br>라이카에게 신호를 보내세요</p>
     <p class="desc">영화에서 느끼고 싶은 감정을 한 단어로 적으면,<br>영화 속 대사가 출력되며 스탬프를 적립합니다.</p>
     <button class="go" id="cvGo" type="button">시작하기<span aria-hidden="true">→</span></button>
@@ -289,7 +289,7 @@ h1 em{font-style:normal;color:var(--accent)}
   <div class="top"><span>STEP 05 / 06</span></div>
   <div class="head"><h1>라이카로부터 답장이 도착했어요</h1></div>
   <div class="result">
-    <div class="cardwrap"><img id="cardImg" alt="라이카 로그 기록지"></div>
+    <div class="cardwrap"><img id="cardImg" alt="라이카 패스 기록지"></div>
   </div>
   <p id="rRead" hidden></p><p class="note" id="rNote" hidden></p>
   <div class="row"><button class="btn sec" id="rSave">기록지 저장</button><button class="btn pri" id="rNext">스탬프 적립</button></div>
@@ -321,7 +321,7 @@ h1 em{font-style:normal;color:var(--accent)}
 
 <!-- 관리 (#admin, 편집 권한이 있을 때만) -->
 <section class="screen admin" id="sAdmin" hidden>
-  <div class="top"><span class="brand">LAIKA LOG · 상영작 관리</span><a href="#" style="color:var(--sub)">닫기</a></div>
+  <div class="top"><span class="brand">LAIKA PASS · 상영작 관리</span><a href="#" style="color:var(--sub)">닫기</a></div>
   <div id="adList" style="display:flex;flex-direction:column;gap:10px"></div>
   <form id="adForm">
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="adTitle">상영작 추가</h2><button type="button" class="mini" id="adCancel" hidden>새로 추가하기</button></div>
@@ -648,7 +648,7 @@ $('bRetry').onclick = () => { clearInk(); go('sWrite'); resize(); };
 
 function prompt(film, typedText) {
   const lines = film.lines.map((l, i) => `${i + 1}. [${l.emotion}] ${l.text}`).join('\n');
-  return `너는 서울 연희동 라이카시네마 로비의 체험 「라이카 로그(Laika Log)」의 AI야.
+  return `너는 서울 연희동 라이카시네마 로비의 체험 「라이카 패스(Laika Pass)」의 AI야.
 관객이 오늘 볼 영화는 「${film.ko}」(원제: ${title(film)}).
 ${typedText ? `관객이 이 영화에 기대하는 점이나 궁금한 점을 키워드로 입력했어: "${typedText}"` : '첨부 이미지는 관객이 이 영화에 기대하는 점이나 궁금한 점을 손으로 쓴 키워드야.'}
 
@@ -773,7 +773,7 @@ function filmFrame(c, frameNo) {
   c.font = '600 22px Pretendard'; c.fillStyle = 'rgba(242,242,242,.45)'; c.textBaseline = 'middle';
   let x = 0;
   for (let k = 0; x < CH - 80; k++) {
-    const t = 'LAIKA CINEMA  LAIKA LOG 400'; c.fillText(t, x, 0); x += c.measureText(t).width + 40;
+    const t = 'LAIKA CINEMA  LAIKA PASS 400'; c.fillText(t, x, 0); x += c.measureText(t).width + 40;
     tri(c, x, 0, 18, C.acc); c.fillStyle = 'rgba(242,242,242,.45)'; x += 24;
     c.fillText(`${frameNo + k}A`, x, 0); x += c.measureText(`${frameNo + k}A`).width + 40;
     c.font = `40px ${IMP}`; c.fillStyle = 'rgba(242,242,242,.75)'; c.fillText(String(frameNo + k), x, 2); x += c.measureText(String(frameNo + k)).width + 60;
@@ -972,7 +972,7 @@ function head(c, film, x, y, w, col, sub, size, dry) {
   if (o) { c.font = sf(500, os); c.fillStyle = sub; c.fillText(o, x, y + s + 14 + os * .85); }
   return h;
 }
-// 필름 가장자리: 칸마다 가운데 번호, 칸 끝에 'LAIKA LOG 400 ▸ nA'
+// 필름 가장자리: 칸마다 가운데 번호, 칸 끝에 'LAIKA PASS 400 ▸ nA'
 function edgeMarks(c, x, frames, side, col) {
   const rot = side === 'L' ? -Math.PI / 2 : Math.PI / 2;
   c.save(); c.fillStyle = col; c.textBaseline = 'middle';
@@ -981,7 +981,7 @@ function edgeMarks(c, x, frames, side, col) {
     if (half < 40) continue;
     c.save(); c.translate(x, (y0 + y1) / 2); c.rotate(rot); c.font = '600 30px Pretendard'; c.textAlign = 'center'; c.fillText(String(f.n), 0, 0); c.restore();
     c.save(); c.translate(x, side === 'L' ? y1 - 16 : y0 + 16); c.rotate(rot); c.font = '600 18px Pretendard'; c.textAlign = 'left';
-    const brand = 'LAIKA LOG 400', tg = `${f.n}A`;
+    const brand = 'LAIKA PASS 400', tg = `${f.n}A`;
     let xx = 0;
     if (spacedW(c, brand, 2) + 50 + spacedW(c, tg, 2) < half - 40) xx += spaced(c, brand, 0, 0, 2) + 20;
     if (spacedW(c, tg, 2) + 24 < half - 40) { c.beginPath(); c.moveTo(xx, -7); c.lineTo(xx + 12, 0); c.lineTo(xx, 7); c.closePath(); c.fill(); spaced(c, tg, xx + 20, 0, 2); }
@@ -1117,7 +1117,7 @@ async function cardF(d) {
   c.textAlign = 'left';
   // 키워드
   tag(c, d.keyword, X, CH - fh + (fh - 34) / 2, ACC3, 34);
-  meta(c, 'LAIKA LOG', X + W, CH - fh / 2 + 6, PSUB, 'right');
+  meta(c, 'LAIKA PASS', X + W, CH - fh / 2 + 6, PSUB, 'right');
   grain(c, .1);
   return blob(o);
 }
@@ -1141,7 +1141,7 @@ async function drawTicket({ code, date, total }) {
   let y = 170 + s + 80;
   c.font = '600 56px Pretendard'; c.fillStyle = C.fg; c.fillText('무료 관람권 1매', L, y);
   y += 70; c.font = '500 32px Pretendard'; c.fillStyle = 'rgba(242,242,242,.7)';
-  c.fillText('라이카 로그 10회 참여를 고마워요.', L, y);
+  c.fillText('라이카 패스 10회 참여를 고마워요.', L, y);
   y += 80; hr(c, y);
   // 스탬프 10칸
   y += 60;
@@ -1159,7 +1159,7 @@ async function drawTicket({ code, date, total }) {
   y += 70; c.font = '500 26px Pretendard'; c.fillStyle = 'rgba(242,242,242,.6)';
   c.fillText('매표소에 보여 주시면 원하는 영화 1편으로 바꿔 드려요.', L, y + 40);
   hr(c, CH - 120, .9);
-  c.font = `34px ${IMP}`; c.fillStyle = C.fg; c.fillText('LAIKA LOG', L, CH - 72);
+  c.font = `34px ${IMP}`; c.fillStyle = C.fg; c.fillText('LAIKA PASS', L, CH - 72);
   c.font = '600 24px Pretendard'; c.fillStyle = 'rgba(242,242,242,.6)'; c.textAlign = 'right';
   c.fillText(`STAMP ${total} · 연희동 라이카시네마`, R, CH - 74); c.textAlign = 'left';
   return new Promise(r => o.toBlob(r, 'image/png'));
@@ -1181,7 +1181,7 @@ async function save(blob, name) {
   try { await downloads.save({ filename: name, data: blob }); }
   catch (e) { console.warn(e); }
 }
-$('rSave').onclick = () => save(S.card, `laika-log-${String(S.no || 0).padStart(4, '0')}-${S.design || 'A'}.png`);
+$('rSave').onclick = () => save(S.card, `laika-pass-${String(S.no || 0).padStart(4, '0')}-${S.design || 'A'}.png`);
 
 /* ── 5 스탬프 */
 $('rNext').onclick = () => {
@@ -1264,7 +1264,7 @@ $('stOk').onclick = async () => {
   }
 };
 $('stSaveTicket').onclick = () => save(ticket, 'laika-free-ticket.png');
-$('stSaveCard').onclick = () => save(S.card, `laika-log-${String(S.no || 0).padStart(4, '0')}-${S.design || 'A'}.png`);
+$('stSaveCard').onclick = () => save(S.card, `laika-pass-${String(S.no || 0).padStart(4, '0')}-${S.design || 'A'}.png`);
 
 /* ── 관리: 상영작 추가 · 편집 · 숨기기 */
 let editId = null;

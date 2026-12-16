@@ -1,10 +1,10 @@
-/* 라이카 로그 — claude.ai 밖(GitHub Pages)에서 돌리기 위한 연결부.
+/* 라이카 패스 — claude.ai 밖(GitHub Pages)에서 돌리기 위한 연결부.
    - 상영작: films.json
    - AI: Gemini (키는 이 브라우저의 localStorage 에만 저장. 키 입력 · 연결 시험: 주소 끝 #key, 또는 오른쪽 위 STEP 글자 5번 탭)
    - 기록지 번호 · 스탬프: 이 기기의 localStorage
    - 저장: 아이패드 공유 시트(프린트 · 이미지 저장), 안 되면 파일 다운로드 */
 (function () {
-  window.SPUTNIK_VER = 'v13';
+  window.SPUTNIK_VER = 'v14';
   const KEY = 'sputnik-gemini-key';
   const MODEL = 'gemini-2.5-flash';
   const store = 'sputnik:';
