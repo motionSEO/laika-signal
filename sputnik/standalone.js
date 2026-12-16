@@ -4,7 +4,7 @@
    - 기록지 번호 · 스탬프: 이 기기의 localStorage
    - 저장: 아이패드 공유 시트(프린트 · 이미지 저장), 안 되면 파일 다운로드 */
 (function () {
-  window.SPUTNIK_VER = 'v10';
+  window.SPUTNIK_VER = 'v11';
   const KEY = 'sputnik-gemini-key';
   const MODEL = 'gemini-2.5-flash';
   const store = 'sputnik:';
@@ -90,12 +90,12 @@
         if (r.ok) { try { localStorage.setItem(GOOD, model); } catch (_) {} return { data: await r.json(), model }; }
         const info = reasonOf(await r.text());
         last = { http: r.status, model, ...info };
-        if (r.status === 400 && think && /think/i.test(info.msg)) { think = false; continue; }
+        if (r.status === 400 && think && info.reason !== 'API_KEY_INVALID') { think = false; continue; }   // 이 모델이 설정을 모르면 빼고 다시
         if (r.status === 401 && how === 'header') { how = 'query'; continue; }   // AQ. 키
         if ((r.status === 503 || r.status === 500) && attempt === 0) { await sleep(1500); continue; } // 붐빔: 잠깐 뒤 한 번 더
         break;
       }
-      if (!['timeout', 404, 429, 500, 503].includes(last.http)) break;   // 키 · 권한 문제는 모델을 바꿔도 같음
+      if (!['timeout', 400, 404, 429, 500, 503].includes(last.http) || last.reason === 'API_KEY_INVALID') break;   // 키 · 권한 문제는 모델을 바꿔도 같음
     }
     const detail = `${last.http} ${last.reason}${last.msg ? ' · ' + last.msg.slice(0, 80) : ''} [${last.model}]`;
     if (last.reason === 'API_KEY_INVALID') { setKey(''); throw { code: 'bad_key', detail }; }
