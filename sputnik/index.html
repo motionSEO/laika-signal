@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=16"></script>
+<script src="standalone.js?v=17"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -34,8 +34,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .top{display:flex;justify-content:space-between;align-items:center;font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--sub)}
 .top .brand::before{content:'●';color:var(--accent);margin-right:8px}
 .top > span:only-child{margin-left:auto}
-.autoback{position:absolute;left:max(44px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;font-size:15px;color:var(--sub);margin:0;z-index:2}
-.autoback b{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font:600 14px/1 var(--mono)}
+.abn{margin-left:14px;font:600 22px/1 var(--mono);opacity:.75}
 .head{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 h1{font:600 clamp(28px,3.6vw,38px)/1.28 Pretendard,sans-serif}
 h1 em{font-style:normal;color:var(--accent)}
@@ -251,7 +250,6 @@ h1 em{font-style:normal;color:var(--accent)}
 <!-- 6 스탬프 -->
 <section class="screen" id="sStamp" hidden>
   <div class="top"><span>STEP 06 / 06</span></div>
-  <p class="autoback" id="autoBack" hidden><b id="abNum">5</b>초 뒤 처음 화면으로 돌아가요. 화면을 누르면 계속 볼 수 있어요.</p>
   <div class="head">
     <h1 id="stH">스탬프를 찍어주세요</h1>
     <p class="hint" id="stHint">휴대폰 번호를 입력하면 스탬프가 쌓여요. 10개를 모으면 무료 관람권을 드려요. 번호는 알아볼 수 없게 바꿔서 저장해요.</p>
@@ -268,7 +266,7 @@ h1 em{font-style:normal;color:var(--accent)}
   </div>
   <p class="err" id="stErr" hidden></p>
   <div class="row" id="stRowIn"><button class="btn sec" id="stSkip">건너뛰기</button><button class="btn pri" id="stOk" disabled>스탬프 찍기</button></div>
-  <div class="row" id="stRowDone" hidden><button class="btn sec" id="stSaveTicket" hidden>관람권 저장</button><button class="btn sec" id="stSaveCard" hidden>기록지 저장</button><button class="btn pri" id="stEnd">처음으로</button></div>
+  <div class="row" id="stRowDone" hidden><button class="btn sec" id="stSaveTicket" hidden>관람권 저장</button><button class="btn sec" id="stSaveCard" hidden>기록지 저장</button><button class="btn pri" id="stEnd"><span>처음으로<b class="abn" id="autoBack" hidden></b></span></button></div>
   <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
 </section>
 
@@ -447,7 +445,7 @@ function armBack() {
   hideBack(); if (!stampDone()) return;
   const end = Date.now() + 15000;
   warnT = setTimeout(() => {
-    const tick = () => { $('abNum').textContent = Math.max(1, Math.ceil((end - Date.now()) / 1000)); };
+    const tick = () => { $('autoBack').textContent = Math.max(1, Math.ceil((end - Date.now()) / 1000)); };
     tick(); $('autoBack').hidden = false; warnI = setInterval(tick, 250);
   }, 10000);
 }
