@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=21"></script>
+<script src="standalone.js?v=22"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -91,6 +91,12 @@ h1 em{font-style:normal;color:var(--accent)}
 .scope.got .ping.p2{animation-delay:220ms}
 @keyframes ping{from{transform:scale(.06);opacity:.85}to{transform:scale(1);opacity:0}}
 .screen.leaving{animation:leave 380ms ease forwards}
+/* 모든 화면 전환: 이전 화면은 흐려지며 사라지고, 다음 화면이 겹쳐 떠오른다 */
+.screen.ghost[hidden]{display:flex!important;pointer-events:none;animation:fadeOut 280ms ease forwards}
+.screen.fadein{animation:fadeIn 420ms ease 100ms both}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.screen.ghost[hidden]{display:none!important}.screen.fadein{animation:none}}
 @keyframes leave{to{opacity:0;transform:scale(.985)}}
 .screen.entering .head,.screen.entering .design,.screen.entering #dGo{animation:rise 520ms cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 90ms)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -462,15 +468,23 @@ const STEP = { sCover: 0, sSelect: 0, sWrite: 1, sBusy: 2, sDesign: 3, sResult: 
 async function swapTo(id) {
   const cur = SCREENS.map($).find(el => !el.hidden);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (cur && !still) { cur.classList.add('leaving'); await new Promise(r => setTimeout(r, 380)); cur.classList.remove('leaving'); }
+  if (cur && !still) { cur.classList.add('leaving'); await new Promise(r => setTimeout(r, 380)); }
   $('leader').classList.remove('got');
   const next = $(id);
   next.querySelectorAll('.head, .design, #dGo').forEach((el, i) => el.style.setProperty('--i', i));
-  next.classList.add('entering'); go(id);
+  next.classList.add('entering'); go(id); if (cur) cur.classList.remove('leaving');
   setTimeout(() => next.classList.remove('entering'), 1200);
 }
+let fadeT = 0;
 function go(id) {
+  const cur = SCREENS.map($).find(el => !el.hidden && !el.classList.contains('ghost'));
+  clearTimeout(fadeT); SCREENS.forEach(s => $(s).classList.remove('ghost', 'fadein'));
   for (const s of SCREENS) $(s).hidden = s !== id;
+  if (cur && cur.id !== id && cur.id !== 'sAdmin' && id !== 'sAdmin') {
+    if (!cur.classList.contains('leaving')) { cur.classList.add('ghost'); cur.setAttribute('aria-hidden', 'true'); }
+    const next = $(id); void next.offsetWidth; next.classList.add('fadein');
+    fadeT = setTimeout(() => { cur.classList.remove('ghost'); cur.removeAttribute('aria-hidden'); next.classList.remove('fadein'); }, 560);
+  }
   document.body.classList.toggle('adm', id === 'sAdmin');
   if (id in STEP) orbitTo(STEP[id]);
   clearTimeout(idle); hideBack();
