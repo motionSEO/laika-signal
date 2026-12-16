@@ -4,6 +4,7 @@
    - 기록지 번호 · 스탬프: 이 기기의 localStorage
    - 저장: 아이패드 공유 시트(프린트 · 이미지 저장), 안 되면 파일 다운로드 */
 (function () {
+  window.SPUTNIK_VER = 'v4';
   const KEY = 'sputnik-gemini-key';
   const MODEL = 'gemini-2.5-flash';
   const store = 'sputnik:';
