@@ -1053,10 +1053,10 @@ async function cardF(d) {
   return blob(o);
 }
 const DESIGNS = [
-  { id: 'A', name: '컨택트 시트', draw: cardA },
-  { id: 'D', name: '인화 프린트', draw: cardD },
-  { id: 'E', name: '스크랩북', draw: cardE },
-  { id: 'F', name: '자막 한 장면', draw: cardF },
+  { id: 'A', name: '필름 스트립형', draw: cardA },
+  { id: 'B', name: '인화지형', draw: cardD },
+  { id: 'C', name: '스크랩북형', draw: cardE },
+  { id: 'D', name: '자막형', draw: cardF },
 ];
 
 async function drawTicket({ code, date, total }) {
@@ -1168,7 +1168,6 @@ $('stOk').onclick = async () => {
     $('stHint').hidden = true;
     if (S.data) {
       S.data.stamps = free ? 10 : count;
-      if (S.design === 'E') S.card = await cardE(S.data);
     }
     $('stSaveCard').hidden = !downloads || !S.card;
     if (free) {
