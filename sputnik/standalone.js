@@ -4,7 +4,7 @@
    - 기록지 번호 · 스탬프: 이 기기의 localStorage
    - 저장: 아이패드 공유 시트(프린트 · 이미지 저장), 안 되면 파일 다운로드 */
 (function () {
-  window.SPUTNIK_VER = 'v4';
+  window.SPUTNIK_VER = 'v5';
   const KEY = 'sputnik-gemini-key';
   const MODEL = 'gemini-2.5-flash';
   const store = 'sputnik:';
@@ -58,31 +58,38 @@
     fr.readAsDataURL(blob);
   });
 
-  // 모델이 없어지면(404) 다음 이름으로, AQ. 키가 헤더로 거절되면 ?key= 방식으로 한 번 더 시도한다.
-  const MODELS = [MODEL, 'gemini-flash-latest', 'gemini-2.0-flash'];
+  // 모델 순서: 마지막으로 성공한 모델 → 목록 순. 없는 모델(404) · 붐빔(503/500) · 한도(429)면 다음 모델로.
+  // AQ. 키가 헤더 방식에서 401 이면 ?key= 방식으로 한 번 더.
+  const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const GOOD = 'sputnik-gemini-model';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   const reasonOf = t => { try { const e = JSON.parse(t).error || {}; const d = (e.details || []).find(x => x.reason); return { status: e.code, reason: (d && d.reason) || e.status || '', msg: e.message || '' }; } catch (_) { return { reason: '', msg: String(t).slice(0, 120) }; } };
   async function gen(key, body) {
-    let last = null;
-    for (const model of MODELS) {
-      for (const how of ['header', 'query']) {
+    let good = ''; try { good = localStorage.getItem(GOOD) || ''; } catch (_) {}
+    const order = good && MODELS.includes(good) ? [good, ...MODELS.filter(m => m !== good)] : MODELS;
+    let last = null, how = 'header';
+    for (const model of order) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` + (how === 'query' ? '?key=' + encodeURIComponent(key) : '');
         const headers = { 'Content-Type': 'application/json' };
         if (how === 'header') headers['x-goog-api-key'] = key;
         let r;
         try { r = await fetch(url, { method: 'POST', headers, body }); }
         catch (e) { throw { code: 'network', detail: '인터넷 연결 실패' }; }
-        if (r.ok) return { data: await r.json(), model };
+        if (r.ok) { try { localStorage.setItem(GOOD, model); } catch (_) {} return { data: await r.json(), model }; }
         const info = reasonOf(await r.text());
         last = { http: r.status, model, ...info };
-        if (r.status === 429) throw { code: 'rate_limited', detail: `429 ${info.reason}` };
-        if (r.status === 401 && how === 'header') continue;  // AQ. 키: 쿼리 방식으로 재시도
-        break;                                                 // 다른 오류는 다음 모델로
+        if (r.status === 401 && how === 'header') { how = 'query'; continue; }   // AQ. 키
+        if ((r.status === 503 || r.status === 500) && attempt === 0) { await sleep(1500); continue; } // 붐빔: 잠깐 뒤 한 번 더
+        break;
       }
-      if (last && last.http !== 404) break;                    // 404(모델 없음)일 때만 다음 모델
+      if (![404, 429, 500, 503].includes(last.http)) break;   // 키 · 권한 문제는 모델을 바꿔도 같음
     }
     const detail = `${last.http} ${last.reason}${last.msg ? ' · ' + last.msg.slice(0, 80) : ''} [${last.model}]`;
     if (last.reason === 'API_KEY_INVALID') { setKey(''); throw { code: 'bad_key', detail }; }
     if (last.reason === 'ACCESS_TOKEN_TYPE_UNSUPPORTED') throw { code: 'aq_key', detail };
+    if (last.http === 429) throw { code: 'rate_limited', detail };
+    if (last.http === 503 || last.http === 500) throw { code: 'busy', detail };
     if (last.http === 403) throw { code: 'forbidden', detail };
     throw { code: 'gemini', detail };
   }
