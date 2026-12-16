@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0B0D10">
 <link rel="apple-touch-icon" href="icon.png">
 <title>라이카 로그</title>
-<script src="standalone.js?v=14"></script>
+<script src="standalone.js?v=15"></script>
 <style>
 @font-face{font-family:Pretendard;font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format('woff2')}
 @font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format('woff2')}
@@ -34,6 +34,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .top{display:flex;justify-content:space-between;align-items:center;font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--sub)}
 .top .brand::before{content:'●';color:var(--accent);margin-right:8px}
 .top > span:only-child{margin-left:auto}
+.autoback{position:absolute;left:max(44px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;font-size:15px;color:var(--sub);margin:0;z-index:2}
+.autoback b{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font:600 14px/1 var(--mono)}
 .head{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 h1{font:600 clamp(28px,3.6vw,38px)/1.28 Pretendard,sans-serif}
 h1 em{font-style:normal;color:var(--accent)}
@@ -249,6 +251,7 @@ h1 em{font-style:normal;color:var(--accent)}
 <!-- 6 스탬프 -->
 <section class="screen" id="sStamp" hidden>
   <div class="top"><span>STEP 06 / 06</span></div>
+  <p class="autoback" id="autoBack" hidden><b id="abNum">5</b>초 뒤 처음 화면으로 돌아가요. 화면을 누르면 계속 볼 수 있어요.</p>
   <div class="head">
     <h1 id="stH">스탬프를 찍어주세요</h1>
     <p class="hint" id="stHint">휴대폰 번호를 입력하면 스탬프가 쌓여요. 10개를 모으면 무료 관람권을 드려요. 번호는 알아볼 수 없게 바꿔서 저장해요.</p>
@@ -379,7 +382,7 @@ var orbitTo = (function () {
     a = P(1.25, Math.PI / 2, 0); b = P(1.25, -Math.PI / 2, 0); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
     c.setLineDash([]);
     orbit(.3, .26); orbit(.48, .2, [3, 4]); orbit(MAIN, .32); orbit(1.0, .2); orbit(1.12, .14, [1, 5]);
-    ticks(); globe(); callouts();
+    ticks(); globe();
     // 지나온 궤도 (주황 실선) + 행성
     st(.75, ACC); c.lineWidth = 1.2; path(u => P(MAIN, u, 0), 40, ang - .9, ang); c.lineWidth = .75;
     const p = P(MAIN, ang, 0), pr = 7 * p.k;
@@ -388,8 +391,6 @@ var orbitTo = (function () {
     c.fillStyle = gl; c.beginPath(); c.arc(p.x, p.y, pr * 4, 0, 7); c.fill();
     st(.95, ACC); c.beginPath(); c.arc(p.x, p.y, pr, 0, 7); c.stroke();
     c.fillStyle = `rgb(${ACC})`; c.beginPath(); c.arc(p.x, p.y, pr * .4, 0, 7); c.fill();
-    st(.7, ACC); c.beginPath(); c.moveTo(p.x + pr + 3, p.y); c.lineTo(p.x + pr + 26, p.y - 14); c.lineTo(p.x + pr + 70, p.y - 14); c.stroke();
-    label(`STEP 0${step + 1}`, p.x + pr + 30, p.y - 22, .85, 'left', ACC);
     if (!still || moving) raf = requestAnimationFrame(draw); else raf = 0;
   }
   function kick() { if (!raf && !document.hidden) { last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(draw); } }
@@ -423,12 +424,34 @@ function go(id) {
   for (const s of SCREENS) $(s).hidden = s !== id;
   document.body.classList.toggle('adm', id === 'sAdmin');
   if (id in STEP) orbitTo(STEP[id]);
-  clearTimeout(idle);
+  clearTimeout(idle); hideBack();
   if (id !== 'sSelect' && id !== 'sAdmin') idle = setTimeout(reset, idleMs());
+  if (id === 'sBusy') requestAnimationFrame(alignScope);
 }
-// 마지막(스탬프) 화면은 15초, 나머지 화면은 2분 동안 아무 입력이 없으면 처음으로
-const idleMs = () => $('sStamp').hidden ? 120000 : 15000;
-function poke() { if (!$('sSelect').hidden || !$('sAdmin').hidden) return; clearTimeout(idle); idle = setTimeout(reset, idleMs()); }
+// 레이더 중심을 배경 행성(화면 정중앙)에 맞춘다
+function alignScope() {
+  const el = $('leader'); if (!el || $('sBusy').hidden) return;
+  el.style.transform = '';
+  const b = el.getBoundingClientRect();
+  if (!b.width) return;
+  el.style.transform = `translate(${(innerWidth / 2 - (b.left + b.width / 2)).toFixed(1)}px,${(innerHeight / 2 - (b.top + b.height / 2)).toFixed(1)}px)`;
+}
+addEventListener('resize', () => requestAnimationFrame(alignScope));
+// 스탬프 적립을 마친 뒤에는 15초, 그 밖의 화면은 2분 동안 입력이 없으면 처음으로.
+// 스탬프 화면에서는 10초가 지나면 남은 시간을 작게 보여 준다.
+const stampDone = () => !$('sStamp').hidden && !$('stRowDone').hidden;
+const idleMs = () => stampDone() ? 15000 : 120000;
+let warnT = 0, warnI = 0;
+function hideBack() { clearTimeout(warnT); clearInterval(warnI); $('autoBack').hidden = true; }
+function armBack() {
+  hideBack(); if (!stampDone()) return;
+  const end = Date.now() + 15000;
+  warnT = setTimeout(() => {
+    const tick = () => { $('abNum').textContent = Math.max(1, Math.ceil((end - Date.now()) / 1000)); };
+    tick(); $('autoBack').hidden = false; warnI = setInterval(tick, 250);
+  }, 10000);
+}
+function poke() { if (!$('sSelect').hidden || !$('sAdmin').hidden) return; clearTimeout(idle); idle = setTimeout(reset, idleMs()); armBack(); }
 addEventListener('pointerdown', poke);
 function reset() { S.film = null; S.sel = null; renderFilms(); S.keyword = ''; S.phone = ''; clearInk(); $('typed').value = ''; go('sSelect'); }
 
@@ -1161,6 +1184,7 @@ $('stOk').onclick = async () => {
       $('stCount').textContent = `무료 관람권까지 ${10 - count}번 남았어요`;
       $('ticketWrap').hidden = true; $('stSaveTicket').hidden = true;
     }
+    poke();   // 적립을 마친 순간부터 15초를 센다
   } catch (e) {
     console.warn(e);
     $('stErr').textContent = '스탬프를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; $('stErr').hidden = false;
